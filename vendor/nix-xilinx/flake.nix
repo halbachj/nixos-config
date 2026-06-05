@@ -65,7 +65,7 @@
           desktopItem = pkgs.makeDesktopItem {
             desktopName = product;
             inherit name;
-            exec = "@out@/bin/${name}";
+            exec = "env _JAVA_AWT_WM_NONREPARENTING=1 @out@/bin/${name}";
             icon = name;
             categories = [
               "Utility"
@@ -81,7 +81,7 @@
           runScript = pkgs.writeScript "xilinx-${product}-runner" (
             (runScriptPrefix { })
             + ''
-              	LD_LIBRARY_PATH=/lib:$LD_LIBRARY_PATH
+                      export LD_LIBRARY_PATH=/lib:/lib64:${pkgs.ncurses5}/lib:${pkgs.ncurses5}/lib64:$LD_LIBRARY_PATH
                       if [[ -d $INSTALL_DIR/$VERSION/${product} ]]; then
                         $INSTALL_DIR/$VERSION/${product}/bin/${name} "$@"
                       else
@@ -94,22 +94,22 @@
             ''
           );
           inherit meta;
-          # extraInstallCommands = ''
-          #   install -Dm644 ${desktopItem}/share/applications/${name}.desktop $out/share/applications/${name}.desktop
-          #   substituteInPlace $out/share/applications/${name}.desktop \
-          #     --replace "@out@" ${placeholder "out"}
-          #   for size in 64 256 512; do
-          #     ${
-          #       {
-          #         vivado = "${xdg_icon_cmd_prefix} ${./icons/vivado.png} ${name}";
-          #         vitis_hls = "${xdg_icon_cmd_prefix} ${./icons/vitis_hls.png} ${name}";
-          #         vitis = "echo nix-xilinx warning: No icon is available for product ${product} >&2";
-          #         model_composer = "${xdg_icon_cmd_prefix} ${./icons/matlab.png} ${name}";
-          #       }
-          #       .${name}
-          #     }
-          # done
-          # '';
+          extraInstallCommands = ''
+            install -Dm644 ${desktopItem}/share/applications/${name}.desktop $out/share/applications/${name}.desktop
+            substituteInPlace $out/share/applications/${name}.desktop \
+              --replace "@out@" ${placeholder "out"}
+            for size in 64 256 512; do
+              ${
+                {
+                  vivado = "${xdg_icon_cmd_prefix} ${./icons/vivado.png} ${name}";
+                  vitis_hls = "${xdg_icon_cmd_prefix} ${./icons/vitis_hls.png} ${name}";
+                  vitis = "echo nix-xilinx warning: No icon is available for product ${product} >&2";
+                  model_composer = "${xdg_icon_cmd_prefix} ${./icons/matlab.png} ${name}";
+                }
+                .${name}
+              }
+            done
+          '';
         };
     in
     {
@@ -135,7 +135,8 @@
                executable available anywhere on your system.
             ============================
             EOF
-            LD_LIBRARY_PATH=/lib:$LD_LIBRARY_PATH exec bash
+            export LD_LIBRARY_PATH=/lib:/lib64:${pkgs.ncurses5}/lib:${pkgs.ncurses5}/lib64:$LD_LIBRARY_PATH
+            exec bash
           ''
         );
         meta = metaCommon // {

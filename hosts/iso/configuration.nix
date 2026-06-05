@@ -26,6 +26,7 @@
     isNormalUser = true;
     extraGroups = [ "wheel" ];
     initialPassword = "nixos";
+    initialHashedPassword = lib.mkForce null;
   };
 
   security.sudo.wheelNeedsPassword = false;
@@ -37,6 +38,7 @@
     gum
     vim
     inputs.disko.packages.x86_64-linux.default
+    nixos-anywhere
     (pkgs.writeShellScriptBin "nixos-installer" (builtins.readFile ./installer.sh))
   ];
 

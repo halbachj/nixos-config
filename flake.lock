@@ -370,13 +370,13 @@
         ]
       },
       "locked": {
-        "lastModified": 1775230962,
+        "lastModified": 1,
         "narHash": "sha256-MhL5spbdIwWWPfhWcHTf88DBND37sFWqf/RyWasJkmU=",
-        "path": "/home/twostone/nixos-config/vendor/nix-xilinx",
+        "path": "./vendor/nix-xilinx",
         "type": "path"
       },
       "original": {
-        "path": "/home/twostone/nixos-config/vendor/nix-xilinx",
+        "path": "./vendor/nix-xilinx",
         "type": "path"
       }
     },

@@ -70,7 +70,7 @@
     };
 
     nix-xilinx = {
-      url = "path:/home/twostone/nixos-config/vendor/nix-xilinx";
+      url = "path:./vendor/nix-xilinx";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

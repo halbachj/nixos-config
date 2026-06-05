@@ -4,21 +4,79 @@ set -euo pipefail
 GITHUB_REPO="https://github.com/halbachj/nixos-config"
 WORK_DIR="/tmp/nixos-install"
 
+HAS_GUM=false
+command -v gum &>/dev/null && HAS_GUM=true
+
+prompt_input() {
+  local prompt="$1"
+  local placeholder="${2:-}"
+  if $HAS_GUM; then
+    gum input --prompt "$prompt " --placeholder "$placeholder"
+  else
+    read -r -p "$prompt [$placeholder]: " val
+    echo "${val:-$placeholder}"
+  fi
+}
+
+prompt_confirm() {
+  local msg="$1"
+  if $HAS_GUM; then
+    gum confirm "$msg"
+  else
+    echo "$msg [y/N]"
+    read -r val
+    [[ "$val" =~ ^[yY] ]]
+  fi
+}
+
+prompt_choose_multi() {
+  local header="$1"
+  shift
+  local items=("$@")
+  if $HAS_GUM; then
+    printf "%s\n" "${items[@]}" | gum choose --no-limit --height ${#items[@]}
+  else
+    echo "$header"
+    for i in "${!items[@]}"; do
+      echo "  $((i+1))) ${items[$i]}"
+    done
+    echo "  a) all"
+    echo "  d) done"
+    local picks=()
+    while true; do
+      read -r -p "Select: " sel
+      [[ "$sel" == "d" ]] && break
+      [[ "$sel" == "a" ]] && { printf "%s\n" "${items[@]}"; return; }
+      if [[ "$sel" =~ ^[0-9]+$ ]] && (( sel >= 1 && sel <= ${#items[@]} )); then
+        picks+=("${items[$((sel-1))]}")
+      fi
+    done
+    printf "%s\n" "${picks[@]}"
+  fi
+}
+
 usage() {
   cat <<EOF
 Usage: sudo nixos-installer [OPTIONS]
 
 Semi-automated NixOS installer using your nixos-config.
 
+Modes:
+  local   Install on this machine (default). Partitions with disko,
+          installs with nixos-install.
+  remote  Install on a remote machine via SSH. Uses nixos-anywhere.
+
 Options:
-  --hostname HOST   Target hostname (prompts if omitted)
-  --disk DISK       Target disk device, e.g. /dev/nvme0n1 (prompts if omitted)
-  --sops-key FILE   Path to age key file for sops secret decryption
-  --help            Show this help
+  --hostname HOST     Target hostname (prompts if omitted)
+  --disk DISK         Target disk device, e.g. /dev/nvme0n1 (prompts if omitted)
+  --ssh-target HOST   SSH target for remote install, e.g. root@10.0.0.1
+  --sops-key FILE     Path to age key file for sops secret decryption
+  --mode local|remote Install mode (default: local)
+  --help              Show this help
 
 Examples:
   sudo nixos-installer
-  sudo nixos-installer --hostname myserver --disk /dev/sda
+  sudo nixos-installer --mode remote --hostname myserver --disk /dev/sda --ssh-target root@10.0.0.1
 EOF
 }
 
@@ -29,13 +87,17 @@ fi
 
 HOSTNAME=""
 DISK=""
+SSH_TARGET=""
 SOPS_KEY=""
+INSTALL_MODE=""
 
 while [[ $# -gt 0 ]]; do
   case $1 in
     --hostname) HOSTNAME="$2"; shift 2 ;;
     --disk) DISK="$2"; shift 2 ;;
+    --ssh-target) SSH_TARGET="$2"; shift 2 ;;
     --sops-key) SOPS_KEY="$2"; shift 2 ;;
+    --mode) INSTALL_MODE="$2"; shift 2 ;;
     --help) usage; exit 0 ;;
     *) echo "Error: unknown option $1"; usage; exit 1 ;;
   esac
@@ -47,19 +109,25 @@ echo "========================="
 echo ""
 
 echo "[*] Checking network connectivity..."
-if ! ping -c 1 -W 5 nixos.org &>/dev/null; then
+if ! curl -s --max-time 5 https://nixos.org &>/dev/null; then
   echo "[!] No network connectivity. NixOS installation requires internet."
   echo "    Connect to a network and re-run."
   exit 1
 fi
 echo "[ok] Network OK"
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+
 echo "[*] Getting config..."
 if git clone --depth 1 "$GITHUB_REPO" "$WORK_DIR" 2>/dev/null; then
   echo "[ok] Config cloned from GitHub"
 elif [[ -d "/nixos-config" ]]; then
-  echo "[*] Using embedded config (offline fallback)"
+  echo "[*] Using embedded config (offline from ISO)"
   cp -a /nixos-config "$WORK_DIR"
+  (cd "$WORK_DIR" && git init -q && git add -A && git commit -q -m "init")
+elif [[ -f "$SCRIPT_DIR/flake.nix" ]]; then
+  echo "[*] Using local config at $SCRIPT_DIR"
+  cp -a "$SCRIPT_DIR" "$WORK_DIR"
   (cd "$WORK_DIR" && git init -q && git add -A && git commit -q -m "init")
 else
   echo "[!] No config source available!"
@@ -68,74 +136,48 @@ fi
 
 cd "$WORK_DIR"
 
-echo "[*] Fixing path inputs in flake.nix..."
-python3 << 'PYEOF'
-import re
-
-with open("flake.nix") as f:
-    lines = f.readlines()
-
-result = []
-i = 0
-while i < len(lines):
-    line = lines[i]
-    stripped = line.strip()
-
-    if re.match(r'^\s+\w[\w-]*\s*=\s*\{$', stripped):
-        j = i + 1
-        has_abs_path = False
-        brace_depth = 1
-        while j < len(lines) and brace_depth > 0:
-            inner = lines[j]
-            brace_depth += inner.count('{') - inner.count('}')
-            if re.search(r'url\s*=\s*"path:/[^."]', inner):
-                has_abs_path = True
-            j += 1
-
-        if has_abs_path:
-            block_text = ''.join(lines[i:j])
-            name_match = re.match(r'^\s+(\w[\w-]*)\s*=\s*\{', stripped)
-            input_name = name_match.group(1) if name_match else ""
-
-            if input_name == "nix-xilinx" and 'path:/home/twostone/nixos-config/' in block_text:
-                new_block = block_text.replace(
-                    'path:/home/twostone/nixos-config/',
-                    'path:./'
-                )
-                result.append(new_block)
-                i = j
-                continue
-            elif input_name == "anvim" and '#url = "github:' in block_text:
-                new_block = re.sub(
-                    r'#(url\s*=\s*"github:[^"]+";)',
-                    r'\1',
-                    block_text
-                )
-                new_block = re.sub(
-                    r'(url\s*=\s*"path:[^"]+";)',
-                    r'#\1',
-                    new_block
-                )
-                result.append(new_block)
-                i = j
-                continue
-            else:
-                i = j
-                continue
-
-    result.append(line)
-    i += 1
-
-with open("flake.nix", "w") as f:
-    f.writelines(result)
-PYEOF
-
-if git diff --quiet flake.nix; then
-  echo "[ok] No path input fixes needed"
-else
+echo "[*] Fixing local path inputs in flake.nix..."
+FIXED=false
+if grep -q '#url = "github:halbachj/anvim"' flake.nix; then
+  sed -i 's|#url = "github:halbachj/anvim"|url = "github:halbachj/anvim"|' flake.nix
+  sed -i 's|url = "path:/home/twostone/Projects/anvim"|#url = "path:/home/twostone/Projects/anvim"|' flake.nix
+  FIXED=true
+fi
+if grep -q 'path:/home/twostone/Projects/ed_digilent_adept' flake.nix; then
+  mkdir -p vendor/ed_digilent_adept
+  sed -i 's|url = "path:/home/twostone/Projects/ed_digilent_adept"|url = "path:./vendor/ed_digilent_adept"|' flake.nix
+  FIXED=true
+fi
+if $FIXED; then
   git add flake.nix
   git commit -q -m "Fix path inputs for installation"
   echo "[ok] Path inputs fixed"
+else
+  echo "[ok] No path input fixes needed"
+fi
+
+if [[ -z "$INSTALL_MODE" ]]; then
+  echo ""
+  echo "Install mode:"
+  echo "  1) local"
+  echo "  2) remote"
+  INSTALL_MODE=$(prompt_input "Select (1-2)" "1")
+  case "$INSTALL_MODE" in
+    1|local) INSTALL_MODE="local" ;;
+    2|remote) INSTALL_MODE="remote" ;;
+    *) INSTALL_MODE="local" ;;
+  esac
+fi
+
+if [[ "$INSTALL_MODE" == "remote" ]]; then
+  if [[ -z "$SSH_TARGET" ]]; then
+    echo ""
+    SSH_TARGET=$(prompt_input "SSH target:" "root@10.0.0.1")
+  fi
+  if [[ -z "$SSH_TARGET" ]]; then
+    echo "[!] SSH target cannot be empty"
+    exit 1
+  fi
 fi
 
 if [[ -z "$HOSTNAME" ]]; then
@@ -143,7 +185,7 @@ if [[ -z "$HOSTNAME" ]]; then
   echo "Existing hosts:"
   ls -1 hosts/ 2>/dev/null | grep -v iso || echo "  (none)"
   echo ""
-  HOSTNAME=$(gum input --prompt "New hostname: " --placeholder "my-host")
+  HOSTNAME=$(prompt_input "New hostname:" "my-host")
 fi
 
 if [[ -z "$HOSTNAME" ]]; then
@@ -152,11 +194,13 @@ if [[ -z "$HOSTNAME" ]]; then
 fi
 
 if [[ -d "hosts/$HOSTNAME" ]]; then
-  if ! gum confirm "Host '$HOSTNAME' already exists. Overwrite?"; then
+  echo ""
+  if prompt_confirm "Host '$HOSTNAME' already exists. Overwrite?"; then
+    rm -rf "hosts/$HOSTNAME"
+  else
     echo "[!] Aborted"
     exit 1
   fi
-  rm -rf "hosts/$HOSTNAME"
 fi
 
 if [[ -z "$DISK" ]]; then
@@ -166,17 +210,16 @@ if [[ -z "$DISK" ]]; then
     lsblk -d -n -o NAME,SIZE,TYPE 2>/dev/null | grep disk
   }
   echo ""
-  DISK=$(gum input --prompt "Target disk: " --placeholder "/dev/nvme0n1")
+  DISK=$(prompt_input "Target disk:" "/dev/nvme0n1")
 fi
 
-if [[ ! -b "$DISK" ]]; then
+if [[ "$INSTALL_MODE" == "local" && ! -b "$DISK" ]]; then
   echo "[!] $DISK is not a block device"
   exit 1
 fi
 
 echo ""
 echo "--- NixOS Modules ---"
-echo "Select system modules (space to toggle, enter to confirm):"
 NIXOS_MODULES=(
   "desktop-base       Desktop environment (fonts, sound, power)"
   "desktop-base-extra  Extra desktop (flatpak, printing, wine)"
@@ -187,7 +230,7 @@ NIXOS_MODULES=(
   "server-docker       Podman/Docker containers"
 )
 
-SELECTED_NIXOS=$(printf "%s\n" "${NIXOS_MODULES[@]}" | gum choose --no-limit --height 8)
+SELECTED_NIXOS=$(prompt_choose_multi "NixOS modules (space to toggle):" "${NIXOS_MODULES[@]}")
 SELECTED_NIXOS_NAMES=()
 while IFS= read -r line; do
   [[ -n "$line" ]] && SELECTED_NIXOS_NAMES+=("$(echo "$line" | awk '{print $1}')")
@@ -195,7 +238,6 @@ done <<< "$SELECTED_NIXOS"
 
 echo ""
 echo "--- Home Manager Modules ---"
-echo "Select home-manager modules:"
 HOME_MODULES=(
   "desktop-base       Desktop home (ghostty, helix, browsers)"
   "desktop-base-extra  Extra desktop home (flatpak, spicetify, discord)"
@@ -207,7 +249,7 @@ HOME_MODULES=(
   "users-twostone-desktop Desktop user config (email, keepassxc)"
 )
 
-SELECTED_HOME=$(printf "%s\n" "${HOME_MODULES[@]}" | gum choose --no-limit --height 9)
+SELECTED_HOME=$(prompt_choose_multi "Home-manager modules (space to toggle):" "${HOME_MODULES[@]}")
 SELECTED_HOME_NAMES=()
 while IFS= read -r line; do
   [[ -n "$line" ]] && SELECTED_HOME_NAMES+=("$(echo "$line" | awk '{print $1}')")
@@ -215,13 +257,17 @@ done <<< "$SELECTED_HOME"
 
 echo ""
 echo "--- Summary ---"
+echo "  Mode:          $INSTALL_MODE"
 echo "  Hostname:      $HOSTNAME"
 echo "  Disk:          $DISK"
+if [[ "$INSTALL_MODE" == "remote" ]]; then
+  echo "  SSH target:    $SSH_TARGET"
+fi
 echo "  NixOS modules: ${SELECTED_NIXOS_NAMES[*]:-(none)}"
 echo "  Home modules:  ${SELECTED_HOME_NAMES[*]:-(none)}"
 echo ""
 
-if ! gum confirm "THIS WILL ERASE ALL DATA ON $DISK. Proceed?"; then
+if ! prompt_confirm "THIS WILL ERASE ALL DATA ON $DISK. Proceed?"; then
   echo "[!] Aborted"
   exit 1
 fi
@@ -340,41 +386,75 @@ nixos-facter > "$HOST_DIR/facter.json" 2>/dev/null || touch "$HOST_DIR/facter.js
 git add "$HOST_DIR"
 git commit -q -m "Add host $HOSTNAME"
 
-echo ""
-echo "[*] Partitioning $DISK..."
-disko --mode zap_create_mount --argstr mainDisk "$DISK" "$HOST_DIR/disks.nix"
+# --- Deploy sops key (shared logic) ---
+deploy_sops_key() {
+  local target="$1"
+  mkdir -p "$target/var/lib/sops-nix"
+  KEY_DEPLOYED=false
 
-echo "[*] Deploying sops age key..."
-mkdir -p /mnt/var/lib/sops-nix
-KEY_DEPLOYED=false
-if [[ -n "$SOPS_KEY" && -f "$SOPS_KEY" ]]; then
-  cp "$SOPS_KEY" /mnt/var/lib/sops-nix/key.txt
-  chmod 600 /mnt/var/lib/sops-nix/key.txt
-  echo "[ok] Key deployed from $SOPS_KEY"
-  KEY_DEPLOYED=true
-else
-  KEY_FILE=$(gum input --prompt "Path to sops age key (or press Enter to skip): " --placeholder "/media/usb/keys.txt")
-  if [[ -n "$KEY_FILE" && -f "$KEY_FILE" ]]; then
-    cp "$KEY_FILE" /mnt/var/lib/sops-nix/key.txt
-    chmod 600 /mnt/var/lib/sops-nix/key.txt
-    echo "[ok] Key deployed from $KEY_FILE"
+  if [[ -n "$SOPS_KEY" && -f "$SOPS_KEY" ]]; then
+    cp "$SOPS_KEY" "$target/var/lib/sops-nix/key.txt"
+    chmod 600 "$target/var/lib/sops-nix/key.txt"
+    echo "[ok] Key deployed from $SOPS_KEY"
     KEY_DEPLOYED=true
+  else
+    KEY_FILE=$(prompt_input "Path to sops age key (or press Enter to skip):" "/media/usb/keys.txt")
+    if [[ -n "$KEY_FILE" && -f "$KEY_FILE" ]]; then
+      cp "$KEY_FILE" "$target/var/lib/sops-nix/key.txt"
+      chmod 600 "$target/var/lib/sops-nix/key.txt"
+      echo "[ok] Key deployed from $KEY_FILE"
+      KEY_DEPLOYED=true
+    fi
   fi
+
+  if [[ "$KEY_DEPLOYED" != true ]]; then
+    echo "[!] No sops key deployed. Sops secrets will NOT decrypt until you manually place"
+    echo "    your age private key at /var/lib/sops-nix/key.txt and rebuild."
+  fi
+}
+
+if [[ "$INSTALL_MODE" == "local" ]]; then
+  echo ""
+  echo "[*] Partitioning $DISK..."
+  disko --mode zap_create_mount --argstr mainDisk "$DISK" "$HOST_DIR/disks.nix"
+
+  deploy_sops_key "/mnt"
+
+  echo "[*] Setting up config in home directory..."
+  mkdir -p /mnt/home/twostone
+  cp -a "$WORK_DIR" /mnt/home/twostone/nixos-config
+  chown -R 1000:100 /mnt/home/twostone/nixos-config
+
+  echo ""
+  echo "[*] Installing NixOS (this will take a while)..."
+  nixos-install --flake ".#$HOSTNAME" --no-root-passwd
+
+  echo ""
+  echo "Installation complete!"
+  echo "Reboot with: reboot"
+
+else
+  echo ""
+  echo "[*] Testing SSH connectivity to $SSH_TARGET..."
+  if ! ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 "$SSH_TARGET" exit 2>/dev/null; then
+    echo "[!] Cannot connect to $SSH_TARGET"
+    exit 1
+  fi
+  echo "[ok] SSH OK"
+
+  EXTRA_FILES=$(mktemp -d)
+  deploy_sops_key "$EXTRA_FILES"
+
+  echo ""
+  echo "[*] Installing NixOS on $SSH_TARGET via nixos-anywhere..."
+  nixos-anywhere \
+    --flake ".#$HOSTNAME" \
+    --extra-files "$EXTRA_FILES" \
+    --generate-hardware-config nixos-generate-config "$HOST_DIR/hardware-configuration.nix" \
+    --target-host "$SSH_TARGET"
+
+  rm -rf "$EXTRA_FILES"
+
+  echo ""
+  echo "Installation complete on $SSH_TARGET!"
 fi
-if [[ "$KEY_DEPLOYED" != true ]]; then
-  echo "[!] No sops key deployed. Sops secrets will NOT decrypt until you manually place"
-  echo "    your age private key at /var/lib/sops-nix/key.txt and rebuild."
-fi
-
-echo "[*] Setting up config in home directory..."
-mkdir -p /mnt/home/twostone
-cp -a "$WORK_DIR" /mnt/home/twostone/nixos-config
-chown -R 1000:100 /mnt/home/twostone/nixos-config
-
-echo ""
-echo "[*] Installing NixOS (this will take a while)..."
-nixos-install --flake ".#$HOSTNAME" --no-root-passwd
-
-echo ""
-echo "Installation complete!"
-echo "Reboot with: reboot"
