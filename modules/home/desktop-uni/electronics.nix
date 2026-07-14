@@ -13,6 +13,7 @@
     nanovna-saver
 
     mission-planner
+    edgetx
   ];
 
 }
