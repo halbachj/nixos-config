@@ -36,7 +36,7 @@
             type = "local";
             command = [ "npx" "-y" "socraticode" ];
             environment = {
-              DOCKER_HOST = "unix:///run/user/1000/podman/podman.sock";
+              DOCKER_HOST = "unix:///run/user/1000/docker.sock";
               NPM_CONFIG_PREFIX = "/home/twostone/.npm-global";
               npm_config_prefix = "/home/twostone/.npm-global";
             };
