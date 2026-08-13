@@ -63,6 +63,7 @@
         tdq = "todoist quick";
       };
       initContent = lib.mkOrder 1500 ''
+        export DOCKER_HOST="unix://$XDG_RUNTIME_DIR/docker.sock"
         eval "$(zoxide init zsh)"
         eval "$(pay-respects zsh --alias)"
         source ${pkgs.zsh-powerlevel10k}/share/zsh-powerlevel10k/powerlevel10k.zsh-theme
