@@ -9,10 +9,10 @@
 {
   imports = [
     ./ghostty.nix
-    ./anvim.nix
-    ./helix
+    ./editor.nix
     ./mozilla.nix
     ./zen-browser.nix
+    ./chrome.nix
     #./browser.nix
     ./gtk.nix
   ];
