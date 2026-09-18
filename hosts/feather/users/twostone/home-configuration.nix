@@ -26,6 +26,9 @@
     flake.homeModules.users-twostone-common
     flake.homeModules.users-twostone-desktop
 
+    # Personal editor
+    flake.homeModules.anvim
+
     # Zen Browser Home Manager module
     inputs.zen-browser.homeModules.twilight
     
