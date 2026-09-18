@@ -81,10 +81,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    nix-xilinx = {
-      url = "path:./vendor/nix-xilinx";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    # nix-xilinx = {
+    #   url = "path:./vendor/nix-xilinx";
+    #   inputs.nixpkgs.follows = "nixpkgs";
+    # };
 
     ed-digilent-adept = {
       url = "path:/home/twostone/Projects/ed_digilent_adept";
