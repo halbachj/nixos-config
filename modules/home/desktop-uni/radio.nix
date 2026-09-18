@@ -8,7 +8,7 @@
 
   home.packages = with pkgs; [
     gnuradio
-    #gqrx-portaudio
+    gqrx-portaudio
   ];
 
 }

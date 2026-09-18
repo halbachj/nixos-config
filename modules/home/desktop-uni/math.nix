@@ -12,7 +12,7 @@
     sage # NOTE: Currently broken
     speedcrunch
     geogebra6
-    mathematica
+    # mathematica
   ];
 
 }

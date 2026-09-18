@@ -6,7 +6,6 @@
   environment.systemPackages = with pkgs; [
     gnome.gvfs
     libmtp
-    jmtpfs
     android-file-transfer
     usbutils
   ];

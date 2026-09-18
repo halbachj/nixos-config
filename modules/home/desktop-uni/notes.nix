@@ -5,6 +5,7 @@
 {
   home.packages = with pkgs; [
     obsidian
+    trilium-desktop
     glow
     basalt
     p3x-onenote

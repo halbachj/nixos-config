@@ -9,6 +9,7 @@
     settings = {
       command = lib.getExe pkgs.zsh;
       window-decoration = false;
+      keybind = "ctrl+enter=unbind";
     };
   };
 

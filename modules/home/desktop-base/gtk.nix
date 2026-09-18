@@ -15,8 +15,7 @@
     };
 
     theme = {
-      name = "zukitre-dark";
-      package = pkgs.zuki-themes;
+      name = "Adwaita-dark";
     };
 
     gtk3.extraConfig = {
