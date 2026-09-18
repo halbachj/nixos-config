@@ -51,7 +51,6 @@
   users.mutableUsers = false;
 
   programs.nix-ld.enable = true;
-  nixpkgs.config.allowUnfree = true; # TODO: Replace with unfree predicate instead of allowing all
 
   services = {
     locate.enable = true; # for nix-locate and pay-respects
