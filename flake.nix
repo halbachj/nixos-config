@@ -67,8 +67,9 @@
     };
 
     anvim = {
-      #url = "github:halbachj/anvim";
-      url = "path:/home/twostone/Projects/anvim";
+      url = "github:halbachj/anvim/main";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.nvf.follows = "nvf";
     };
 
     nix-flatpak = {
