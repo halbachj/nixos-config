@@ -1,13 +1,10 @@
 { pkgs, lib, ... }:
 {
-  virtualisation.docker = {
+  virtualisation.docker.rootless = {
     enable = true;
-    autoPrune.enable = true;
-    storageDriver = "overlay2";
+    setSocketVariable = true;
   };
   security.unprivilegedUsernsClone = true;
-
-  users.users.twostone.extraGroups = [ "docker" ];
 
   environment.systemPackages = with pkgs; [
     distrobox
