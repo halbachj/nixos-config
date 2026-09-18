@@ -4,6 +4,18 @@
   lib,
   ...
 }:
+let
+  tailscaleAliases = {
+    ts = "tailscale";
+    tss = "tailscale status";
+    tsup = "tailscale up";
+    tsdn = "tailscale down";
+    tsi = "tailscale ip";
+    tsp = "tailscale ping";
+    tssh = "tailscale ssh";
+    tsw = "tailscale web";
+  };
+in
 {
   home.sessionVariables = {
     PATH = "$HOME/.local/bin:$PATH";
@@ -21,6 +33,7 @@
     bash = {
       enable = true;
       historyFile = "${config.xdg.stateHome}/bash/bash_history";
+      shellAliases = tailscaleAliases;
     };
 
     zoxide = {
@@ -61,9 +74,8 @@
         tdd = "todoist delete";
         tds = "todoist sync";
         tdq = "todoist quick";
-      };
+      } // tailscaleAliases;
       initContent = lib.mkOrder 1500 ''
-        export DOCKER_HOST="unix://$XDG_RUNTIME_DIR/docker.sock"
         eval "$(zoxide init zsh)"
         eval "$(pay-respects zsh --alias)"
         source ${pkgs.zsh-powerlevel10k}/share/zsh-powerlevel10k/powerlevel10k.zsh-theme
