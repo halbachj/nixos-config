@@ -141,6 +141,9 @@
           allowBroken = false;
           allowUnsupportedSystem = false;
           allowUnfree = true;
+          permittedInsecurePackages = [
+            "pnpm-10.29.2"
+          ];
         };
       };
     };
