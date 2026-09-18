@@ -19,8 +19,8 @@
     enable = true;
     settings.model = {
       provider = "custom";
-      default = "gemma4-q4km:latest";
-      base_url = "http://10.10.10.9:11436/v1";
+      default = "deepseek-v4-flash";
+      base_url = "http://10.10.10.9:8000/v1";
     };
   };
 
