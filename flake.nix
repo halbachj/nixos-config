@@ -112,6 +112,29 @@
               lndir = prev.lndir;
             };
           })
+          (final: prev: {
+            python314Packages = prev.python314Packages.overrideScope (
+              _pyFinal: pyPrev: {
+                pandas-stubs = pyPrev.pandas-stubs.overridePythonAttrs (old: {
+                  pytestFlags = (old.pytestFlags or [ ]) ++ [
+                    "-W"
+                    "ignore::pytest.PytestRemovedIn10Warning"
+                  ];
+                });
+              }
+            );
+          })
+          (final: prev: {
+            cursor = prev.appimageTools.wrapType2 {
+              pname = "cursor";
+              version = "3.7.27";
+              src = final.fetchurl {
+                url = "https://downloads.cursor.com/production/e48ee6102a199492b0c9964699bf011886708ba3/linux/x64/Cursor-3.7.27-x86_64.AppImage";
+                hash = "sha256-Vl8fvq5eBIM4HB3V0RnutjEJQDIEYPt0OhZMdEhxPbk=";
+              };
+              extraPkgs = pkgs: [ pkgs.libxkbfile ];
+            };
+          })
         ];
         # Pretty standard stuff set by default, but making it explicit
         config = {
