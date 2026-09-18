@@ -15,12 +15,11 @@ configuration {
 /*****----- Global Properties -----*****/
 * {
     font:                        "JetBrains Mono Nerd Font 10";
-    background:                  #11092D;
-    background-alt:              #281657;
-    foreground:                  #FFFFFF;
-    selected:                    #DF5296;
-    active:                      #6E77FF;
-    urgent:                      #8E3596;
+    background:                  #1E1F29FF;
+    background-alt:              #282A36FF;
+    foreground:                  #FFFFFFFF;
+    selected:                    #BD93F9FF;
+    urgent:                      #FF5555FF;
 }
 
 /*
@@ -33,14 +32,13 @@ window {
     location:                    center;
     anchor:                      center;
     fullscreen:                  false;
-    width:                       800px;
+    width:                       720px;
     x-offset:                    0px;
     y-offset:                    0px;
 
     padding:                     0px;
     border:                      0px solid;
-    border-radius:               0px;
-    border-color:                @selected;
+    border-radius:               12px;
     cursor:                      "default";
     background-color:            @background;
 }
@@ -48,70 +46,41 @@ window {
 /*****----- Main Box -----*****/
 mainbox {
     background-color:            transparent;
-    orientation:                 horizontal;
-    children:                    [ "listview", "imagebox" ];
-}
-
-/*****----- Imagebox -----*****/
-imagebox {
-    expand:                      false;
-    width:                       500px;
-    spacing:                     0px;
-    padding:                     100px;
-    background-color:            transparent;
-    background-image:            url("~/.config/rofi/images/j.jpg", height);
-    children:                    [ "inputbar", "dummy", "message" ];
-}
-
-/*****----- User -----*****/
-userimage {
-    margin:                      0px 0px;
-    border:                      10px;
-    border-radius:               0px;
-    border-color:                @background-alt;
-    background-color:            transparent;
-    background-image:            url("~/.config/rofi/images/j.jpg", height);
+    orientation:                 vertical;
+    children:                    [ "inputbar", "message", "listview" ];
 }
 
 /*****----- Inputbar -----*****/
 inputbar {
-    padding:                     20px;
-    border-radius:               0px;
-    background-color:            @urgent;
-    text-color:                  @background;
-    children:                    [ "dummy", "prompt", "dummy"];
-}
-
-dummy {
+    padding:                     24px 30px 4px;
     background-color:            transparent;
+    children:                    [ "prompt" ];
 }
 
 prompt {
-    background-color:            inherit;
-    text-color:                  inherit;
+    text-color:                  @foreground;
 }
 
 /*****----- Message -----*****/
 message {
     enabled:                     true;
-    margin:                      0px;
-    padding:                     20px;
-    border-radius:               0px;
-    background-color:            @active;
-    text-color:                  @background;
+    margin:                      0px 30px;
+    padding:                     4px 0px 12px;
+    background-color:            transparent;
+    text-color:                  @foreground;
 }
 textbox {
     background-color:            inherit;
     text-color:                  inherit;
     vertical-align:              0.5;
-    horizontal-align:            0.5;
+    horizontal-align:            0.0;
 }
 
 /*****----- Listview -----*****/
 listview {
     enabled:                     true;
-    columns:                     2;
-    lines:                       3;
+    columns:                     3;
+    lines:                       2;
     cycle:                       true;
     dynamic:                     true;
     scrollbar:                   false;
@@ -120,8 +89,8 @@ listview {
     fixed-height:                true;
     fixed-columns:               true;
     
-    spacing:                     30px;
-    margin:                      30px;
+    spacing:                     12px;
+    margin:                      0px 30px 30px;
     background-color:            transparent;
     cursor:                      "default";
 }
@@ -130,13 +99,13 @@ listview {
 element {
     enabled:                     true;
     padding:                     20px 10px;
-    border-radius:               0px;
+    border-radius:               8px;
     background-color:            @background-alt;
     text-color:                  @foreground;
     cursor:                      pointer;
 }
 element-text {
-    font:                        "feather bold 32";
+    font:                        "JetBrains Mono Nerd Font 14";
     background-color:            transparent;
     text-color:                  inherit;
     cursor:                      inherit;
@@ -144,6 +113,6 @@ element-text {
     horizontal-align:            0.5;
 }
 element selected.normal {
-    background-color:            var(selected);
-    text-color:                  var(background);
+    background-color:            @selected;
+    text-color:                  @background;
 }

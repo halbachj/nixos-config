@@ -1,4 +1,6 @@
 {
+  lib,
+  config,
   inputs,
   flake,
   hostName,
@@ -32,6 +34,12 @@
     flake.nixosModules.users-twostone
     flake.nixosModules.users-twostone-sops-pass
   ];
+
+  disabledModules = [
+    "${inputs.nixos-facter-modules}/modules/nixos/system.nix"
+  ];
+
+  nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
 
   hardware.rtl-sdr.enable = true;
 

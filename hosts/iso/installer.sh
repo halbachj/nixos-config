@@ -4,6 +4,11 @@ set -euo pipefail
 GITHUB_REPO="https://github.com/halbachj/nixos-config"
 WORK_DIR="/tmp/nixos-install"
 
+export GIT_AUTHOR_NAME="nixos-installer"
+export GIT_AUTHOR_EMAIL="installer@nixos"
+export GIT_COMMITTER_NAME="nixos-installer"
+export GIT_COMMITTER_EMAIL="installer@nixos"
+
 HAS_GUM=false
 command -v gum &>/dev/null && HAS_GUM=true
 
@@ -36,20 +41,30 @@ prompt_choose_multi() {
   if $HAS_GUM; then
     printf "%s\n" "${items[@]}" | gum choose --no-limit --height ${#items[@]}
   else
-    echo "$header"
+    echo ""
+    echo "  $header"
+    echo ""
     for i in "${!items[@]}"; do
-      echo "  $((i+1))) ${items[$i]}"
+      printf "    %2d) %s\n" "$((i+1))" "${items[$i]}"
     done
-    echo "  a) all"
-    echo "  d) done"
-    local picks=()
+    echo ""
+    echo "    Enter numbers separated by commas or spaces (e.g. 1,3,5 or 1 3 5)"
+    echo "    a = all, d = done"
+    echo ""
+    picks=()
     while true; do
-      read -r -p "Select: " sel
+      read -r -p "    Select: " sel
+      sel="${sel//,/ }"
       [[ "$sel" == "d" ]] && break
       [[ "$sel" == "a" ]] && { printf "%s\n" "${items[@]}"; return; }
-      if [[ "$sel" =~ ^[0-9]+$ ]] && (( sel >= 1 && sel <= ${#items[@]} )); then
-        picks+=("${items[$((sel-1))]}")
-      fi
+      local any=false
+      for num in $sel; do
+        if [[ "$num" =~ ^[0-9]+$ ]] && (( num >= 1 && num <= ${#items[@]} )); then
+          picks+=("${items[$((num-1))]}")
+          any=true
+        fi
+      done
+      $any && break
     done
     printf "%s\n" "${picks[@]}"
   fi
@@ -119,15 +134,20 @@ echo "[ok] Network OK"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 echo "[*] Getting config..."
+rm -rf "$WORK_DIR"
 if git clone --depth 1 "$GITHUB_REPO" "$WORK_DIR" 2>/dev/null; then
   echo "[ok] Config cloned from GitHub"
 elif [[ -d "/nixos-config" ]]; then
   echo "[*] Using embedded config (offline from ISO)"
-  cp -a /nixos-config "$WORK_DIR"
+  mkdir -p "$WORK_DIR"
+  cp -a /nixos-config/. "$WORK_DIR"
+  find "$WORK_DIR" -name .git -type d -prune -exec rm -rf {} + 2>/dev/null || true
   (cd "$WORK_DIR" && git init -q && git add -A && git commit -q -m "init")
 elif [[ -f "$SCRIPT_DIR/flake.nix" ]]; then
   echo "[*] Using local config at $SCRIPT_DIR"
-  cp -a "$SCRIPT_DIR" "$WORK_DIR"
+  mkdir -p "$WORK_DIR"
+  cp -a "$SCRIPT_DIR/." "$WORK_DIR"
+  find "$WORK_DIR" -name .git -type d -prune -exec rm -rf {} + 2>/dev/null || true
   (cd "$WORK_DIR" && git init -q && git add -A && git commit -q -m "init")
 else
   echo "[!] No config source available!"
@@ -205,10 +225,17 @@ fi
 
 if [[ -z "$DISK" ]]; then
   echo ""
-  echo "Available disks:"
-  lsblk -d -n -o NAME,SIZE,MODEL,TYPE 2>/dev/null | grep disk || {
-    lsblk -d -n -o NAME,SIZE,TYPE 2>/dev/null | grep disk
-  }
+  if [[ "$INSTALL_MODE" == "remote" && -n "$SSH_TARGET" ]]; then
+    echo "Available disks on remote ($SSH_TARGET):"
+    ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=5 "$SSH_TARGET" \
+      "lsblk -d -n -o NAME,SIZE,MODEL,TYPE 2>/dev/null | grep disk || lsblk -d -n -o NAME,SIZE,TYPE 2>/dev/null | grep disk" \
+      2>/dev/null || echo "  (could not query remote)"
+  elif [[ "$INSTALL_MODE" == "local" ]]; then
+    echo "Available disks:"
+    lsblk -d -n -o NAME,SIZE,MODEL,TYPE 2>/dev/null | grep disk || {
+      lsblk -d -n -o NAME,SIZE,TYPE 2>/dev/null | grep disk
+    }
+  fi
   echo ""
   DISK=$(prompt_input "Target disk:" "/dev/nvme0n1")
 fi
@@ -239,7 +266,7 @@ done <<< "$SELECTED_NIXOS"
 echo ""
 echo "--- Home Manager Modules ---"
 HOME_MODULES=(
-  "desktop-base       Desktop home (ghostty, helix, browsers)"
+  "desktop-base       Desktop home (ghostty, neovim, browsers)"
   "desktop-base-extra  Extra desktop home (flatpak, spicetify, discord)"
   "desktop-sway        Sway home config"
   "desktop-sway-laptop Sway laptop overrides"
@@ -318,7 +345,6 @@ CONF
 cat > "$HOST_DIR/disks.nix" <<'DISKS'
 {
   lib,
-  config,
   mainDisk ? "/dev/vda",
   ...
 }:
@@ -381,7 +407,7 @@ echo "[*] Generating hardware configuration..."
 nixos-generate-config --no-filesystems --show-hardware-config > "$HOST_DIR/hardware-configuration.nix" 2>/dev/null || true
 
 echo "[*] Generating hardware report..."
-nixos-facter > "$HOST_DIR/facter.json" 2>/dev/null || touch "$HOST_DIR/facter.json"
+nixos-facter > "$HOST_DIR/facter.json" 2>/dev/null || echo '{}' > "$HOST_DIR/facter.json"
 
 git add "$HOST_DIR"
 git commit -q -m "Add host $HOSTNAME"
@@ -398,7 +424,7 @@ deploy_sops_key() {
     echo "[ok] Key deployed from $SOPS_KEY"
     KEY_DEPLOYED=true
   else
-    KEY_FILE=$(prompt_input "Path to sops age key (or press Enter to skip):" "/media/usb/keys.txt")
+    KEY_FILE=$(prompt_input "Path to sops age key (or press Enter to skip):" "/home/twostone/.config/sops/age/keys.txt")
     if [[ -n "$KEY_FILE" && -f "$KEY_FILE" ]]; then
       cp "$KEY_FILE" "$target/var/lib/sops-nix/key.txt"
       chmod 600 "$target/var/lib/sops-nix/key.txt"
@@ -416,7 +442,7 @@ deploy_sops_key() {
 if [[ "$INSTALL_MODE" == "local" ]]; then
   echo ""
   echo "[*] Partitioning $DISK..."
-  disko --mode zap_create_mount --argstr mainDisk "$DISK" "$HOST_DIR/disks.nix"
+  disko --mode destroy,format,mount --argstr mainDisk "$DISK" "$HOST_DIR/disks.nix"
 
   deploy_sops_key "/mnt"
 

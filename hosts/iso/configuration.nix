@@ -37,6 +37,7 @@
     jq
     gum
     vim
+    python3
     inputs.disko.packages.x86_64-linux.default
     nixos-anywhere
     (pkgs.writeShellScriptBin "nixos-installer" (builtins.readFile ./installer.sh))
