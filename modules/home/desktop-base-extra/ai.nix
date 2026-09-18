@@ -1,5 +1,4 @@
 {
-  inputs,
   lib,
   pkgs,
   osConfig,
@@ -7,7 +6,7 @@
 }:
 {
   home.packages = [
-    inputs.cursor.packages.${pkgs.stdenv.hostPlatform.system}.default
+    pkgs.herdr
     pkgs.opencode
   ];
 

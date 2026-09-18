@@ -11,5 +11,6 @@
     ./time.nix
     ./security.nix
     ./sops.nix
+    ./ssh.nix
   ];
 }
