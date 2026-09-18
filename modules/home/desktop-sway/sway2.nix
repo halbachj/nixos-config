@@ -141,6 +141,7 @@ in
         "${modifier}+m+u" = "input * xkb_switch_layout 1";
         "${modifier}+m+i" = "input * xkb_switch_layout 2";
         "${modifier}+Shift+y" = "exec ${pkgs.swaylock-effects}/bin/swaylock --screenshots --clock --indicator --indicator-radius 100 --indicator-thickness 7 --effect-blur 7x5 --effect-vignette 0.5:0.5 --ring-color bb00cc  --key-hl-color 880033 --line-color 00000000 --inside-color 00000088 --separator-color 00000000 --font 'JetBrains Nerdfont Mono' --grace 2 --fade-in 0.4 --daemonize";
+        "${modifier}+Shift+e" = "exec powermenu";
 
         "${modifier}+Shift+n" = "exec variety -n";
         "${modifier}+Shift+p" = "exec variety -p";
@@ -153,6 +154,15 @@ in
         "XF86AudioLowerVolume" = "exec 'pactl set-sink-volume @DEFAULT_SINK@ -1%'";
         "XF86AudioMute" = "exec 'pactl set-sink-mute @DEFAULT_SINK@ toggle'";
         "XF86AudioMicMute" = "exec 'pactl set-source-mute @DEFAULT_SOURCE toggle'";
+        "XF86AudioPlay" = "exec ${pkgs.playerctl}/bin/playerctl play-pause";
+        "XF86AudioPause" = "exec ${pkgs.playerctl}/bin/playerctl play-pause";
+        "XF86AudioNext" = "exec ${pkgs.playerctl}/bin/playerctl next";
+        "XF86AudioPrev" = "exec ${pkgs.playerctl}/bin/playerctl previous";
+        "XF86AudioStop" = "exec ${pkgs.playerctl}/bin/playerctl stop";
+        "XF86MyComputer" = "exec ${pkgs.nwg-displays}/bin/nwg-displays";
+        "XF86HomePage" = "exec firefox";
+        "XF86Calculator" = "exec speedcrunch";
+        "XF86AudioMedia" = "exec spotify";
 
         ## Switch focus using hjkl
         "${modifier}+${left}" = "focus left";
@@ -321,6 +331,7 @@ in
     swaynotificationcenter
     libappindicator
     swaybg
+    nwg-displays
     waytrogen
     #wayneko
     #glpaper
