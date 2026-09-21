@@ -1,6 +1,8 @@
-{ flake, lib, pkgs, ... }:
+{ flake, inputs, lib, pkgs, ... }:
 {
   imports = [
+    inputs.disko.nixosModules.disko
+    ./disko.nix
     ./hardware-configuration.nix
     flake.nixosModules.server-base
     flake.nixosModules.server-docker
@@ -26,15 +28,6 @@
   users.users.twostone.openssh.authorizedKeys.keys = [
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFsZLGKAJdFvd76p74eJpZQwvSXTGpdIwhnYSfHbi+cU"
   ];
-
-  # Temporary: keep johann user until twostone access is verified
-  users.users.johann = {
-    isNormalUser = true;
-    extraGroups = [ "wheel" ];
-    openssh.authorizedKeys.keys = [
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFsZLGKAJdFvd76p74eJpZQwvSXTGpdIwhnYSfHbi+cU"
-    ];
-  };
 
   environment.systemPackages = with pkgs; [
     git
