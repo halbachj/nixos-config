@@ -16,7 +16,6 @@
     efi.canTouchEfiVariables = lib.mkForce false;
     grub = {
       enable = true;
-      device = "/dev/sda";
     };
   };
 
@@ -25,9 +24,16 @@
   # Permit wheel users to import the locally built closures used by remote deployment.
   nix.settings.trusted-users = [ "@wheel" ];
 
-  users.users.twostone.openssh.authorizedKeys.keys = [
-    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFsZLGKAJdFvd76p74eJpZQwvSXTGpdIwhnYSfHbi+cU"
-  ];
+  services.userborn.enable = lib.mkForce false;
+
+  users.users = {
+    root.openssh.authorizedKeys.keys = [
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFsZLGKAJdFvd76p74eJpZQwvSXTGpdIwhnYSfHbi+cU"
+    ];
+    twostone.openssh.authorizedKeys.keys = [
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFsZLGKAJdFvd76p74eJpZQwvSXTGpdIwhnYSfHbi+cU"
+    ];
+  };
 
   environment.systemPackages = with pkgs; [
     git
