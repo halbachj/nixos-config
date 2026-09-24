@@ -81,6 +81,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    matlab-nix = {
+      url = "github:halbachj/matlab-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # nix-xilinx = {
     #   url = "path:./vendor/nix-xilinx";
     #   inputs.nixpkgs.follows = "nixpkgs";
