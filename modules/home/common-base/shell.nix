@@ -96,11 +96,6 @@ in
         mkdir -p "$ZSH_CACHE_DIR"
         zstyle ":completion:*" use-cache on
         zstyle ":completion:*" cache-path "$ZSH_CACHE_DIR"
-
-        # MATLAB wrapper function
-        matlab() {
-          distrobox-enter -n matlab -- /usr/local/mathworks/bin/matlab "$@"
-        }
       '';
       sessionVariables = {
         POWERLEVEL9K_DISABLE_CONFIGURATION_WIZARD = true;

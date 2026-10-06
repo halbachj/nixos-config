@@ -1,0 +1,13 @@
+diff --git a/libbrial/src/BoolePolynomial.cc b/libbrial/src/BoolePolynomial.cc
+index f81f93c..c564b73 100644
+--- a/libbrial/src/BoolePolynomial.cc
++++ b/libbrial/src/BoolePolynomial.cc
+@@ -773,7 +773,7 @@ public:
+   AddEliminationDegree(size_type min):
+     m_min(min) {}
+
+-  size_type& operator()(size_type& rhs, size_type lhs) {
++  size_type operator()(size_type rhs, size_type lhs) {
+     ++rhs;
+     if (lhs > m_min)
+       rhs += (lhs - m_min);

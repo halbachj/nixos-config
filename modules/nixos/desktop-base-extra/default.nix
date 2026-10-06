@@ -12,7 +12,6 @@
     ./flatpak.nix
     ./printing.nix
     ./wine.nix
-    ./matlab.nix
     ./misc.nix
     ./openvpn.nix
     ./kdeconnect-firewall.nix

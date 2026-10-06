@@ -1,0 +1,30 @@
+--- a/UHDSoapyDevice.cpp	2026-10-02 13:52:29.594967849 +0100
++++ b/UHDSoapyDevice.cpp	2026-10-02 13:54:18.055995640 +0100
+@@ -578,6 +578,13 @@
+         return _device->getStreamMTU(_stream);
+     }
+
++    uhd::device_addr_t get_stream_info(const size_t chan = 0) const
++    {
++        uhd::device_addr_t info;
++        info["nchan"] = std::to_string(_nchan);
++        return info;
++    }
++
+     size_t recv(
+         const buffs_type &buffs,
+         const size_t nsamps_per_buff,
+@@ -768,6 +775,13 @@
+         return _device->getStreamMTU(_stream);
+     }
+
++    uhd::device_addr_t get_stream_info(const size_t chan = 0) const
++    {
++        uhd::device_addr_t info;
++        info["nchan"] = std::to_string(_nchan);
++        return info;
++    }
++
+     size_t send(
+         const buffs_type &buffs,
+         size_t nsamps_per_buff,

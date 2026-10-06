@@ -2,7 +2,7 @@
   imports = [
     ./cad.nix
     ./writing.nix
-    #./matlab.nix
+    ./matlab.nix
     ./office.nix
     ./jetbrains.nix
     ./mc.nix
