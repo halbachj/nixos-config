@@ -9,7 +9,6 @@
 {
   inputs,
   lib,
-  config,
   pkgs,
   ...
 }:
@@ -64,8 +63,6 @@
         "auto-allocate-uids"
         "cgroups"
       ];
-      # Set the nix path in the nix config file to the above nix path
-      nix-path = config.nix.nixPath;
       # Disable global registry and hence ensure maximum usage of local flake definitions and reduce system contact with internet
       flake-registry = "";
     };

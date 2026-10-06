@@ -17,6 +17,16 @@
       systemd-boot.enable = true;
     };
     initrd.systemd.enable = true;
+    # Load common physical and virtual-server storage drivers before resolving
+    # the root partition created by Disko.
+    initrd.kernelModules = [
+      "ahci"
+      "nvme"
+      "sd_mod"
+      "virtio_pci"
+      "virtio_blk"
+      "virtio_scsi"
+    ];
     supportedFilesystems = {
       ext4 = true;
       btrfs = true;
@@ -75,6 +85,28 @@
       PermitRootLogin = "prohibit-password";
     };
     startWhenNeeded = true;
+  };
+
+  services.tailscale.enable = true;
+
+  systemd.services.tailscale-autologin = {
+    description = "Enroll this server in Tailscale using the installation auth key";
+    wantedBy = [ "multi-user.target" ];
+    wants = [ "network-online.target" ];
+    after = [ "network-online.target" "tailscaled.service" ];
+    unitConfig.ConditionPathExists = "/var/lib/tailscale/auth-key";
+    serviceConfig.Type = "oneshot";
+    script = ''
+      auth_key="$(< /var/lib/tailscale/auth-key)"
+      for _ in $(seq 1 30); do
+        if ${pkgs.tailscale}/bin/tailscale up --auth-key="$auth_key"; then
+          rm -f /var/lib/tailscale/auth-key
+          exit 0
+        fi
+        sleep 2
+      done
+      exit 1
+    '';
   };
 
   security = {

@@ -6,6 +6,9 @@
   lib,
   ...
 }:
+let
+  tailscaleAuthKeyFile = builtins.getEnv "TAILSCALE_AUTH_KEY_FILE";
+in
 {
   imports = [
     "${inputs.nixpkgs}/nixos/modules/installer/cd-dvd/installation-cd-minimal.nix"
@@ -29,6 +32,16 @@
     initialHashedPassword = lib.mkForce null;
   };
 
+  # The recipient only needs to boot the USB; the guided server installer opens
+  # automatically on the physical console and remains available after it exits.
+  services.getty.autologinUser = "nixos";
+  programs.bash.interactiveShellInit = ''
+    if [ "$(tty)" = /dev/tty1 ] && [ -z "''${NIXOS_SERVER_INSTALLER_STARTED:-}" ]; then
+      export NIXOS_SERVER_INSTALLER_STARTED=1
+      sudo nixos-installer --profile server
+    fi
+  '';
+
   security.sudo.wheelNeedsPassword = false;
 
   environment.systemPackages = with pkgs; [
@@ -36,6 +49,7 @@
     curl
     jq
     gum
+    networkmanager
     vim
     python3
     inputs.disko.packages.x86_64-linux.default
@@ -59,6 +73,11 @@
             && !(lib.hasPrefix "result" name);
       };
       target = "/nixos-config";
+    }
+  ] ++ lib.optionals (tailscaleAuthKeyFile != "") [
+    {
+      source = /. + tailscaleAuthKeyFile;
+      target = "/tailscale-auth-key";
     }
   ];
 

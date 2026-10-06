@@ -4,8 +4,6 @@
     enable = true;
     setSocketVariable = true;
   };
-  security.unprivilegedUsernsClone = true;
-
   environment.systemPackages = with pkgs; [
     distrobox
     docker
