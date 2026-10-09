@@ -14,6 +14,7 @@
     in
     {
       enable = true;
+      systemdTargets = [ "sway-session.target" ];
       timeouts = [
         {
           timeout = 180; # in seconds
