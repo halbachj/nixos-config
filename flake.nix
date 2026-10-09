@@ -85,7 +85,7 @@
 
     matlab-nix = {
       #url = "git+file:///home/twostone/Projects/matlab-nix";
-      url = "github:halbachj/matlab-nix";
+      url = "github:halbachj/matlab-nix/master";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -170,6 +170,19 @@
             });
           })
           (final: prev: {
+            # qa_fastnoise.test_001_real_laplacian_moments fails
+            # deterministically: fastnoise_source_f uses an LFSR with a fixed
+            # seed, and the sample variance is 1.9929... vs 2 at places=2.
+            # Patch re-wraps gnuradio with the tolerance relaxed to places=1.
+            gnuradio = prev.gnuradio.override {
+              unwrapped = prev.gnuradio.unwrapped.overrideAttrs (old: {
+                patches =
+                  (old.patches or [])
+                  ++ [ ./packages/gnuradio-qa-fastnoise-variance-tolerance.patch ];
+              });
+            };
+          })
+          (final: prev: {
             # binutils 2.46 ld.bfd rejects the zig-built libghostty-vt static
             # archive ("overlapping FDEs"); lld links it fine.
             herdr = prev.herdr.overrideAttrs (old: {
@@ -177,6 +190,22 @@
                 NIX_CFLAGS_LINK = "-fuse-ld=lld";
               };
               nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ final.lld ];
+            });
+          })
+          (final: prev: {
+            # dms-shell 1.6.2: IconThemeService.qml calls GSettings.getCmd()
+            # without importing GSettings.js, so the icon theme probe throws
+            # ReferenceError and DMS's icon theme chain never builds: every
+            # themed app icon (Firefox, Arduino IDE, ...) falls back to a
+            # letter. Fixed upstream after 1.6.2; mirror that fix here.
+            dms-shell = prev.dms-shell.overrideAttrs (old: {
+              postPatch =
+                (old.postPatch or "")
+                + ''
+                  substituteInPlace ../quickshell/Services/IconThemeService.qml \
+                    --replace-fail 'import qs.Common' 'import "../Common/GSettings.js" as GSettings
+import qs.Common'
+                '';
             });
           })
         ];

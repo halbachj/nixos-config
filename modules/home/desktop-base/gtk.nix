@@ -10,7 +10,10 @@
   gtk = {
     enable = true;
     iconTheme = {
-      name = "elementary-Xfce-dark";
+      # Must match the directory name shipped by the theme package exactly
+      # (lowercase); GTK and DMS's icon lookup are case-sensitive. The
+      # elementary-xfce-dark theme inherits elementary-xfce and hicolor.
+      name = "elementary-xfce-dark";
       package = pkgs.elementary-xfce-icon-theme;
     };
 
