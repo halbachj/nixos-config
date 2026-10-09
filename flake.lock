@@ -333,15 +333,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1790271600,
-        "narHash": "sha256-qlSVqxD/ly4wZseK8hXgu4Ltd6nM/rP7D+9XBXOk8DM=",
+        "lastModified": 1791391024,
+        "narHash": "sha256-7aaDguclw6+Vb/9bsrwiyX9G2dGHZhlvWFp0OCUZ+Rs=",
         "owner": "halbachj",
         "repo": "matlab-nix",
-        "rev": "c8b43e06004aa9105a8171e7b250939fdfcc048f",
+        "rev": "9282aa99527321bbc19eb58204af3d01359e507d",
         "type": "github"
       },
       "original": {
         "owner": "halbachj",
+        "ref": "master",
         "repo": "matlab-nix",
         "type": "github"
       }
