@@ -19,23 +19,28 @@
     templates."opencode-config" = {
       content = builtins.toJSON {
         "$schema" = "https://opencode.ai/config.json";
-        model = "ds4-flash/deepseek-v4-flash";
+        model = "qwen38/qwen38-flash-next";
+        small_model = "qwen38/qwen38-flash-next";
         provider = {
-          "ds4-flash" = {
+          "qwen38" = {
             npm = "@ai-sdk/openai-compatible";
-            name = "DeepSeek V4 Flash (local DS4)";
+            name = "Qwen3.8 Flash Next (RTX 4090)";
             options = {
-              baseURL = "http://10.10.10.9:8000/v1";
-              timeout = false;
+              baseURL = "http://10.10.10.9:18473/v1";
+              timeout = 7200000;
+              headerTimeout = 7200000;
+              chunkTimeout = 7200000;
             };
             models = {
-              "deepseek-v4-flash" = {
-                name = "DeepSeek V4 Flash Q2 (128K ctx, SSD streaming)";
-                reasoning = true;
+              "qwen38-flash-next" = {
+                name = "Qwen3.8 Flash Next — IQ3 / MTP / 512K";
                 tool_call = true;
+                reasoning = false;
+                temperature = true;
                 limit = {
-                  context = 131072;
-                  output = 32768;
+                  context = 524288;
+                  input = 516096;
+                  output = 8192;
                 };
               };
             };
