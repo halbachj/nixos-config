@@ -22,7 +22,7 @@
     flake.nixosModules.desktop-base
     flake.nixosModules.desktop-base-extra
     flake.nixosModules.laptop-base
-    flake.nixosModules.desktop-sway
+    flake.nixosModules.desktop-niri-dms
     flake.nixosModules.desktop-uni
 
     flake.nixosModules.server-docker
