@@ -37,14 +37,17 @@ _: {
     };
     halbachnet = {
       primary = true;
+      thunderbird.enable = true;
       userName = "johannes@halbachnet.de";
       realName = "Johannes Halbach";
       address = "johannes@halbachnet.de";
       flavor = "plain";
       imap.host = "imap.1und1.com";
       imap.port = 993;
+      imap.tls.enable = true;
       smtp.host = "smtp.1und1.com";
       smtp.port = 465;
+      smtp.tls.enable = true;
     };
   };
 
