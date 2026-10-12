@@ -41,8 +41,11 @@ to the requested 1px outline and 6px corner radius.
 On first activation, Home Manager seeds writable DMS settings and session state
 with a dark purple theme, the existing wallpaper, 24-hour clock, and idle
 locking after 200 seconds (displays off at 300 seconds, suspend at 600 seconds).
-Adjust them through DMS settings (**Super+,**). Later rebuilds preserve these
-files and your changes:
+These idle timeouts match Sway on both AC and battery power and are reapplied
+on every activation, including to existing settings files. DMS's additional
+lock grace period is disabled, and locking before suspend is enabled.
+Adjust other preferences through DMS settings (**Super+,**). Later rebuilds
+preserve these files and your other changes:
 
 - `~/.config/DankMaterialShell/settings.json`
 - `~/.local/state/DankMaterialShell/session.json`

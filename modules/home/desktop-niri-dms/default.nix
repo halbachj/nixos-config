@@ -5,8 +5,24 @@
   ...
 }:
 let
+  # Match Sway's idle policy on both AC and battery power.
+  idleSettings = {
+    lockPamPath = "/etc/pam.d/dankshell";
+    lockBeforeSuspend = true;
+    acLockTimeout = 200;
+    acMonitorTimeout = 300;
+    acSuspendTimeout = 600;
+    batteryLockTimeout = 200;
+    batteryMonitorTimeout = 300;
+    batterySuspendTimeout = 600;
+    # Lock at the timeout rather than adding DMS's default grace period.
+    fadeToLockEnabled = false;
+    acPostLockMonitorTimeout = 0;
+    batteryPostLockMonitorTimeout = 0;
+  };
+  idleSettingsFile = (pkgs.formats.json { }).generate "dms-idle-settings.json" idleSettings;
   # Seed a writable settings file: changes made in DMS survive HM switches.
-  settings = (pkgs.formats.json { }).generate "dms-settings.json" {
+  settings = (pkgs.formats.json { }).generate "dms-settings.json" ({
     currentThemeName = "purple";
     fontFamily = "Inter";
     monoFontFamily = "JetBrainsMono Nerd Font";
@@ -21,18 +37,10 @@ let
     batteryAutoPowerSaver = false;
     weatherEnabled = false;
     syncModeWithPortal = false;
-    lockPamPath = "/etc/pam.d/dankshell";
-    lockBeforeSuspend = true;
-    acLockTimeout = 200;
-    acMonitorTimeout = 300;
-    acSuspendTimeout = 600;
-    batteryLockTimeout = 200;
-    batteryMonitorTimeout = 300;
-    batterySuspendTimeout = 600;
     # Keep application themes under the existing Home Manager configuration.
     runDmsMatugenTemplates = false;
     runUserMatugenTemplates = false;
-  };
+  } // idleSettings);
   session = (pkgs.formats.json { }).generate "dms-session.json" {
     isLightMode = false;
     wallpaperPath = "${../desktop-sway/background.jpg}";
@@ -48,6 +56,15 @@ let
     tmp="$(${pkgs.coreutils}/bin/mktemp "$settingsFile.XXXXXX")"
     trap '${pkgs.coreutils}/bin/rm -f "$tmp"' EXIT
     ${lib.getExe pkgs.jq} '{niriLayoutBorderSize: 1, niriLayoutRadiusOverride: 6} + .' "$settingsFile" > "$tmp"
+    ${pkgs.coreutils}/bin/chmod --reference="$settingsFile" "$tmp"
+    ${pkgs.coreutils}/bin/mv "$tmp" "$settingsFile"
+  '';
+  applyIdleSettings = pkgs.writeShellScript "dms-idle-settings" ''
+    set -euo pipefail
+    settingsFile="$1"
+    tmp="$(${pkgs.coreutils}/bin/mktemp "$settingsFile.XXXXXX")"
+    trap '${pkgs.coreutils}/bin/rm -f "$tmp"' EXIT
+    ${lib.getExe pkgs.jq} --slurpfile idle ${idleSettingsFile} '. + $idle[0]' "$settingsFile" > "$tmp"
     ${pkgs.coreutils}/bin/chmod --reference="$settingsFile" "$tmp"
     ${pkgs.coreutils}/bin/mv "$tmp" "$settingsFile"
   '';
@@ -93,6 +110,7 @@ in
       run cp --no-clobber ${settings} "${config.xdg.configHome}/DankMaterialShell/settings.json"
       run chmod u+w "${config.xdg.configHome}/DankMaterialShell/settings.json"
     fi
+    run ${applyIdleSettings} "${config.xdg.configHome}/DankMaterialShell/settings.json"
     if [ ! -e "${config.xdg.stateHome}/DankMaterialShell/session.json" ]; then
       run mkdir -p "${config.xdg.stateHome}/DankMaterialShell"
       run cp --no-clobber ${session} "${config.xdg.stateHome}/DankMaterialShell/session.json"
