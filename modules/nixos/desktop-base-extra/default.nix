@@ -12,6 +12,7 @@
     ./flatpak.nix
     ./printing.nix
     ./wine.nix
+    ./virtualisation.nix
     ./misc.nix
     ./openvpn.nix
     ./kdeconnect-firewall.nix
