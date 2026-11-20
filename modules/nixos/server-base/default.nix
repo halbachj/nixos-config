@@ -72,6 +72,7 @@
         "nix-command"
         "flakes"
         "auto-allocate-uids"
+        "cgroups"
       ];
       flake-registry = "";
     };
