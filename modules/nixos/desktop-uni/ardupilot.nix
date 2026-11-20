@@ -1,5 +1,5 @@
-{pkgs, ...}: {
-  environment.systemPackages = [pkgs.dfu-util];
+{ pkgs, ... }: {
+  environment.systemPackages = [ pkgs.dfu-util ];
 
   # DFU bootloaders for the SpeedyBee F405 WING
   services.udev.extraRules = ''

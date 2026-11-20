@@ -92,7 +92,8 @@
   systemd = {
 
     ## Network ################################################
-    network = { # Disable other systemd networking options we are usin NetworkManager
+    network = {
+      # Disable other systemd networking options we are usin NetworkManager
       enable = lib.mkForce false; # Explicitly disable systemd networking
     };
   };

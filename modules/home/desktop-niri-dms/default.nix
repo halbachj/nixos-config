@@ -84,13 +84,9 @@ let
   ];
 in
 {
-  wayland.windowManager.niri = {
-    enable = true;
-    extraConfig = builtins.readFile ./config.kdl;
-    # NixOS supplies the session units and portals.
-    systemd.enable = false;
-    portalPackage = null;
-  };
+  # niri itself (package, session units, portals) comes from the NixOS-side
+  # `programs.niri` module; here we only place the compositor config.
+  xdg.configFile."niri/config.kdl".source = ./config.kdl;
 
   home.packages = with pkgs; [
     dms-shell

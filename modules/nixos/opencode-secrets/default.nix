@@ -19,8 +19,9 @@
     templates."opencode-config" = {
       content = builtins.toJSON {
         "$schema" = "https://opencode.ai/config.json";
+        plugins = [ "opencode-latex@0.2.0" ];
         model = "qwen38/qwen38-flash-next";
-        small_model = "qwen38/qwen38-flash-next";
+        agents.title.model = "qwen38/qwen38-flash-next";
         provider = {
           "qwen38" = {
             npm = "@ai-sdk/openai-compatible";
@@ -33,13 +34,17 @@
             };
             models = {
               "qwen38-flash-next" = {
-                name = "Qwen3.8 Flash Next — IQ3 / MTP / 512K";
+                name = "Qwen3.8 Flash Next — IQ3 / MTP / 256K";
                 tool_call = true;
                 reasoning = false;
                 temperature = true;
+                modalities = {
+                  input = [ "text" ];
+                  output = [ "text" ];
+                };
                 limit = {
-                  context = 524288;
-                  input = 516096;
+                  context = 262144;
+                  input = 253952;
                   output = 8192;
                 };
               };
@@ -55,7 +60,11 @@
           };
           ngspice = {
             type = "local";
-            command = [ "/home/twostone/.local/state/nix/profile/bin/ngspice-mcp" "--working-dir" "." ];
+            command = [
+              "/home/twostone/.local/state/nix/profile/bin/ngspice-mcp"
+              "--working-dir"
+              "."
+            ];
             enabled = true;
             timeout = 60000;
           };
@@ -67,7 +76,11 @@
           };
           socraticode = {
             type = "local";
-            command = [ "npx" "-y" "socraticode" ];
+            command = [
+              "npx"
+              "-y"
+              "socraticode"
+            ];
             environment = {
               DOCKER_HOST = "unix:///var/run/docker.sock";
               NPM_CONFIG_PREFIX = "/home/twostone/.npm-global";
@@ -77,7 +90,12 @@
           };
           zotero = {
             type = "local";
-            command = [ "nix" "run" "/home/twostone/Projects/zotero-mcp-flake" "--" ];
+            command = [
+              "nix"
+              "run"
+              "/home/twostone/Projects/zotero-mcp-flake"
+              "--"
+            ];
             environment = {
               ZOTERO_API_KEY = config.sops.placeholder.opencode_zotero_api_key;
               ZOTERO_LIBRARY_ID = config.sops.placeholder.opencode_zotero_library_id;

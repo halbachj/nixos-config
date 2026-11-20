@@ -58,6 +58,7 @@ binds {
     Mod+Shift+E { spawn "dms" "ipc" "powermenu" "toggle"; }
     Mod+Shift+Slash { show-hotkey-overlay; }
     Mod+C { close-window; }
+    Mod+M hotkey-overlay-title="Cycle keyboard layout (German / US / Irish)" { switch-layout "next"; }
 
     Mod+H { focus-column-left; }
     Mod+J { focus-window-down; }

@@ -74,7 +74,8 @@ in
         tdd = "todoist delete";
         tds = "todoist sync";
         tdq = "todoist quick";
-      } // tailscaleAliases;
+      }
+      // tailscaleAliases;
       initContent = lib.mkOrder 1500 ''
         eval "$(zoxide init zsh)"
         eval "$(pay-respects zsh --alias)"

@@ -9,8 +9,11 @@
     };
 
     nixpkgs = {
-      url = "github:NixOS/nixpkgs/nixos-unstable";
+      url = "github:NixOS/nixpkgs/nixos-26.05";
     };
+
+    # OpenCode v2 is required for TUI plugins such as opencode-latex.
+    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
 
     nixpkgs-zotero.url = "github:NixOS/nixpkgs/nixos-25.11";
 
@@ -33,7 +36,7 @@
     };
 
     home-manager = {
-      url = "github:nix-community/home-manager";
+      url = "github:nix-community/home-manager/release-26.05";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -78,6 +81,11 @@
       url = "github:gmodena/nix-flatpak";
     };
 
+    nix-craftapps = {
+      url = "github:olafkfreund/nix-craftapps";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     cursor = {
       url = "github:omarcresp/cursor-flake/main";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -86,50 +94,71 @@
     matlab-nix = {
       #url = "git+file:///home/twostone/Projects/matlab-nix";
       url = "github:halbachj/matlab-nix/master";
-      inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # nix-xilinx = {
-    #   url = "path:./vendor/nix-xilinx";
-    #   inputs.nixpkgs.follows = "nixpkgs";
-    # };
-
-    ed-digilent-adept = {
-      url = "path:/home/twostone/Projects/ed_digilent_adept";
-      flake = false;
+    # OpenVSP is not packaged in nixpkgs; see github.com/halbachj/nix-openvsp.
+    openvsp = {
+      url = "github:halbachj/nix-openvsp";
     };
   };
-  outputs = inputs:
+  outputs =
+    inputs:
     inputs.blueprint {
       inherit inputs;
       nixpkgs = {
         # Load overlays
         overlays = [
           inputs.nur.overlays.default
-          # inputs.nix-xilinx.overlays.default
+          # Use OpenCode v2 from the lock-pinned unstable package set.
           (final: prev: {
-            vivado = prev.vivado.override {
-              extraPkgs = pkgs: [pkgs.ncurses5Compat];
-              # if your nixpkgs uses a different name, try: pkgs.ncurses5Compat
-            };
+            opencode = inputs.nixpkgs-unstable.legacyPackages.${final.system}.opencode;
           })
           (final: prev: {
-            xorg =
-              prev.xorg
-              // {
-                lndir = prev.lndir;
+            xorg = prev.xorg // {
+              lndir = prev.lndir;
+            };
+          })
+          # JetBrains removes old Toolbox releases from their CDN; 26.05's pin
+          # (3.1.0.62320) 404s and its src is baked into buildFHSEnve internally,
+          # so we rebuild the package against the current release.
+          (final: prev: {
+            jetbrains-toolbox =
+              let
+                version = "3.8.1.88030";
+                src = final.fetchzip {
+                  url = "https://download.jetbrains.com/toolbox/jetbrains-toolbox-${version}.tar.gz";
+                  hash = "sha256-OsuSgC22E2hurQCEnev8GA8hQWLaxg6hclPYHm8crWc=";
+                };
+              in
+              final.buildFHSEnv {
+                pname = "jetbrains-toolbox";
+                inherit version;
+                runScript = "${src}/bin/jetbrains-toolbox --update-failed";
+                multiPkgs =
+                  pkgs:
+                  with pkgs;
+                  [
+                    icu
+                    libappindicator-gtk3
+                  ]
+                  ++ final.appimageTools.defaultFhsEnvArgs.multiPkgs pkgs;
+                extraInstallCommands = ''
+                  install -Dm0644 ${src}/bin/jetbrains-toolbox.desktop -t $out/share/applications
+                  install -Dm0644 ${src}/bin/toolbox-tray-color.png -t $out/share/pixmaps/jetbrains-toolbox.png
+                '';
+                meta = (prev.jetbrains-toolbox.meta or { }) // {
+                  mainProgram = "jetbrains-toolbox";
+                };
               };
           })
           (final: prev: {
             python314Packages = prev.python314Packages.overrideScope (
               _pyFinal: pyPrev: {
                 pandas-stubs = pyPrev.pandas-stubs.overridePythonAttrs (old: {
-                  pytestFlags =
-                    (old.pytestFlags or [])
-                    ++ [
-                      "-W"
-                      "ignore::pytest.PytestRemovedIn10Warning"
-                    ];
+                  pytestFlags = (old.pytestFlags or [ ]) ++ [
+                    "-W"
+                    "ignore::pytest.PytestRemovedIn10Warning"
+                  ];
                 });
               }
             );
@@ -142,45 +171,11 @@
                 url = "https://downloads.cursor.com/production/e48ee6102a199492b0c9964699bf011886708ba3/linux/x64/Cursor-3.7.27-x86_64.AppImage";
                 hash = "sha256-Vl8fvq5eBIM4HB3V0RnutjEJQDIEYPt0OhZMdEhxPbk=";
               };
-              extraPkgs = pkgs: [pkgs.libxkbfile];
+              extraPkgs = pkgs: [ pkgs.libxkbfile ];
             };
-          })
-          (final: prev: {
-            brial = prev.brial.overrideAttrs (old: {
-              patches = (old.patches or []) ++ [ ./packages/brial-gcc16.patch ];
-            });
           })
           (final: prev: {
             zotero = inputs.nixpkgs-zotero.legacyPackages.${final.system}.zotero;
-          })
-          (final: prev: {
-            grantlee = prev.grantlee.overrideAttrs (old: {
-              patches = (old.patches or [ ]) ++ [ ./packages/grantlee-cxx20-template-id.patch ];
-            });
-          })
-          (final: prev: {
-            # uhd 4.11: SoapyUHD doesn't implement the new pure virtual
-            # get_stream_info(), and uhd's dev output fails to install
-            # log_add_impl.hpp (included by log_add.hpp).
-            soapyuhd = prev.soapyuhd.overrideAttrs (old: {
-              patches = (old.patches or [ ]) ++ [ ./packages/soapyuhd-uhd-4.11.patch ];
-              env = (old.env or { }) // {
-                NIX_CFLAGS_COMPILE = "-I${./overlay-data/uhd-log-add-impl}";
-              };
-            });
-          })
-          (final: prev: {
-            # qa_fastnoise.test_001_real_laplacian_moments fails
-            # deterministically: fastnoise_source_f uses an LFSR with a fixed
-            # seed, and the sample variance is 1.9929... vs 2 at places=2.
-            # Patch re-wraps gnuradio with the tolerance relaxed to places=1.
-            gnuradio = prev.gnuradio.override {
-              unwrapped = prev.gnuradio.unwrapped.overrideAttrs (old: {
-                patches =
-                  (old.patches or [])
-                  ++ [ ./packages/gnuradio-qa-fastnoise-variance-tolerance.patch ];
-              });
-            };
           })
           (final: prev: {
             # binutils 2.46 ld.bfd rejects the zig-built libghostty-vt static
@@ -192,22 +187,25 @@
               nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ final.lld ];
             });
           })
-          (final: prev: {
-            # dms-shell 1.6.2: IconThemeService.qml calls GSettings.getCmd()
-            # without importing GSettings.js, so the icon theme probe throws
-            # ReferenceError and DMS's icon theme chain never builds: every
-            # themed app icon (Firefox, Arduino IDE, ...) falls back to a
-            # letter. Fixed upstream after 1.6.2; mirror that fix here.
-            dms-shell = prev.dms-shell.overrideAttrs (old: {
-              postPatch =
-                (old.postPatch or "")
-                + ''
+          (final: prev:
+            let
+              inherit (prev.lib) optionalAttrs versionAtLeast;
+            in
+            {
+              # dms-shell 1.6.2: IconThemeService.qml calls GSettings.getCmd()
+              # without importing GSettings.js, so the icon theme probe throws
+              # ReferenceError and DMS's icon theme chain never builds: every
+              # themed app icon (Firefox, Arduino IDE, ...) falls back to a
+              # letter. Fixed upstream after 1.6.2; mirror that fix here.
+              # The file (and bug) does not exist before 1.6, so only patch then.
+              dms-shell = prev.dms-shell.overrideAttrs (old: optionalAttrs (versionAtLeast old.version "1.6") {
+                postPatch = (old.postPatch or "") + ''
                   substituteInPlace ../quickshell/Services/IconThemeService.qml \
                     --replace-fail 'import qs.Common' 'import "../Common/GSettings.js" as GSettings
-import qs.Common'
+                  import qs.Common'
                 '';
-            });
-          })
+              });
+            })
         ];
         # Pretty standard stuff set by default, but making it explicit
         config = {
@@ -216,6 +214,7 @@ import qs.Common'
           allowUnfree = true;
           permittedInsecurePackages = [
             "pnpm-10.29.2"
+            "electron-40.10.5"
           ];
         };
       };

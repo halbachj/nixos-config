@@ -16,7 +16,10 @@
   # Enable flakes and better nix commands
   nix = {
     enable = true;
-    package = pkgs.lix;
+    package = pkgs.lix.overrideAttrs (old: {
+      # Lix 2.95.4 removed this option; nixpkgs still passes it.
+      mesonFlags = builtins.filter (flag: !(lib.hasPrefix "-Dmimalloc=" flag)) old.mesonFlags;
+    });
     # Disable channels
     channel.enable = false;
     # Automatically collect garbage delete old generations/profiles
@@ -67,6 +70,36 @@
       flake-registry = "";
     };
   };
+  # Prune stale auto GC roots.
+  #
+  # Every `nix build`, `nix-shell` and `nix develop` registers a symlink in
+  # /nix/var/nix/gcroots/auto/ to keep its result alive. The garbage collector
+  # never removes these roots, only old generations, so every one-off build,
+  # devshell and `nix-shell` env pins its full closure forever. Left alone this
+  # hoarded ~200 GiB here: old system closures, stale home-manager generations
+  # and long-dead devshells (srsran, ardupilot-sitl, ...).
+  #
+  # This unit deletes auto roots whose symlinks have not been touched for
+  # `grace` days. It runs immediately before nix-gc.service so the same weekly
+  # pass also frees the space held by whatever got unpinned. Nothing of value
+  # is lost: devshells are recreated on the next `nix develop`, and stale
+  # `result` symlinks in project directories only mean a rebuild.
+  systemd.services.nix-gcroots-prune =
+    let
+      grace = 14; # days an unused root may survive
+    in
+    {
+      description = "Delete stale nix GC roots (dead nix build/develop registrations)";
+      # Run right before the weekly garbage collection...
+      before = [ "nix-gc.service" ];
+      # ...and whenever that unit is started.
+      wantedBy = [ "nix-gc.service" ];
+      serviceConfig.Type = "oneshot";
+      script = ''
+        ${pkgs.findutils}/bin/find /nix/var/nix/gcroots/auto -type l -mtime +${toString grace} -delete
+      '';
+    };
+
   # Emulate other versions of linux I expect to deploy configs on.
   # All systems supported by the flake, except for the current platform and all darwin platforms
   boot.binfmt.emulatedSystems = builtins.filter (

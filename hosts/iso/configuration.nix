@@ -15,7 +15,10 @@ in
   ];
 
   nixpkgs.hostPlatform = "x86_64-linux";
-  nix.settings.experimental-features = [ "nix-command" "flakes" ];
+  nix.settings.experimental-features = [
+    "nix-command"
+    "flakes"
+  ];
 
   services.openssh.enable = true;
 
@@ -61,20 +64,22 @@ in
     {
       source = lib.cleanSourceWith {
         src = ./../..;
-        filter = path: type:
+        filter =
+          path: type:
           let
             name = baseNameOf path;
-            in
+          in
           name != ".git"
-            && name != ".direnv"
-            && name != ".envrc"
-            && name != "keys.txt"
-            && name != "secrets.yaml"
-            && !(lib.hasPrefix "result" name);
+          && name != ".direnv"
+          && name != ".envrc"
+          && name != "keys.txt"
+          && name != "secrets.yaml"
+          && !(lib.hasPrefix "result" name);
       };
       target = "/nixos-config";
     }
-  ] ++ lib.optionals (tailscaleAuthKeyFile != "") [
+  ]
+  ++ lib.optionals (tailscaleAuthKeyFile != "") [
     {
       source = /. + tailscaleAuthKeyFile;
       target = "/tailscale-auth-key";

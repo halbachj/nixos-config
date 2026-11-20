@@ -7,7 +7,7 @@
 {
 
   home.packages = with pkgs; [
-    qucs-s 
+    qucs-s
     ngspice
 
     nanovna-saver

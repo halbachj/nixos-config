@@ -33,7 +33,8 @@ let
       shopt -s extglob
       ln -s $out/rider/!(bin) $out/
       shopt -u extglob
-    '' + attrs.postInstall or "";
+    ''
+    + attrs.postInstall or "";
   });
 in
 {

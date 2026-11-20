@@ -93,7 +93,10 @@
     description = "Enroll this server in Tailscale using the installation auth key";
     wantedBy = [ "multi-user.target" ];
     wants = [ "network-online.target" ];
-    after = [ "network-online.target" "tailscaled.service" ];
+    after = [
+      "network-online.target"
+      "tailscaled.service"
+    ];
     unitConfig.ConditionPathExists = "/var/lib/tailscale/auth-key";
     serviceConfig.Type = "oneshot";
     script = ''

@@ -50,12 +50,15 @@
   };
 
   config = lib.mkIf config.programs.latex-terminal.enable {
-    home.packages = with pkgs; [
-      (pkgs.callPackage ./package.nix { })
-    ] ++ lib.optionals config.programs.latex-terminal.fullSetup [
-      texlive.combined.scheme-full
-      imagemagick
-    ];
+    home.packages =
+      with pkgs;
+      [
+        (pkgs.callPackage ./package.nix { })
+      ]
+      ++ lib.optionals config.programs.latex-terminal.fullSetup [
+        texlive.combined.scheme-full
+        imagemagick
+      ];
 
     programs.ghostty.settings = {
       image-storage-limit = "320000000";
@@ -63,45 +66,45 @@
 
     home.file.".config/latex-terminal/config.py" = {
       text = ''
-"""
-Configuration settings for LaTeX Terminal Renderer.
-Adjust these values to customize appearance of rendered equations.
-"""
+        """
+        Configuration settings for LaTeX Terminal Renderer.
+        Adjust these values to customize appearance of rendered equations.
+        """
 
-INLINE_MATH_PADDING = ${toString config.programs.latex-terminal.inlinePadding}
-INLINE_MATH_MARGIN_TOP = 0
-INLINE_MATH_MARGIN_BOTTOM = 0
-INLINE_MATH_SCALE_FACTOR = ${toString config.programs.latex-terminal.inlineScaleFactor}
-INLINE_MATH_DPI = ${toString config.programs.latex-terminal.dpi}
+        INLINE_MATH_PADDING = ${toString config.programs.latex-terminal.inlinePadding}
+        INLINE_MATH_MARGIN_TOP = 0
+        INLINE_MATH_MARGIN_BOTTOM = 0
+        INLINE_MATH_SCALE_FACTOR = ${toString config.programs.latex-terminal.inlineScaleFactor}
+        INLINE_MATH_DPI = ${toString config.programs.latex-terminal.dpi}
 
-BLOCK_MATH_PADDING = ${toString config.programs.latex-terminal.blockPadding}
-BLOCK_MATH_FONT_SIZE = ${toString config.programs.latex-terminal.blockFontSize}
-BLOCK_MATH_MARGIN_TOP = 0
-BLOCK_MATH_MARGIN_BOTTOM = 0
-BLOCK_MATH_DPI = ${toString config.programs.latex-terminal.dpi}
+        BLOCK_MATH_PADDING = ${toString config.programs.latex-terminal.blockPadding}
+        BLOCK_MATH_FONT_SIZE = ${toString config.programs.latex-terminal.blockFontSize}
+        BLOCK_MATH_MARGIN_TOP = 0
+        BLOCK_MATH_MARGIN_BOTTOM = 0
+        BLOCK_MATH_DPI = ${toString config.programs.latex-terminal.dpi}
       '';
     };
 
     programs.zsh.initContent = lib.mkOrder 1490 ''
       # LaTeX Terminal rendering setup
-      
+
       # Set Python path for config
       export LATEX_CONFIG_DIR="$HOME/.config/latex-terminal"
       export PYTHONPATH="$LATEX_CONFIG_DIR:$PYTHONPATH"
-      
+
       # LaTeX rendering shortcuts
       # --------------------------------
-      
+
       # Direct rendering: ltx "text with $latex$"
       ltx() {
         latex-terminal "$@"
       }
-      
+
       # Short math shortcut
       m() {
         latex-terminal "$@"
       }
-      
+
       # Render from clipboard: ltxclip
       ltxclip() {
         if command -v wl-paste &>/dev/null; then
@@ -116,7 +119,7 @@ BLOCK_MATH_DPI = ${toString config.programs.latex-terminal.dpi}
         fi
         [ -n "$content" ] && latex-terminal "$content"
       }
-      
+
       # Render command output: ltxcmd "command"
       # Captures and renders the output of any command
       ltxcmd() {
@@ -129,7 +132,7 @@ BLOCK_MATH_DPI = ${toString config.programs.latex-terminal.dpi}
         # Run the command and pipe output through LaTeX renderer
         "$@" | latex-terminal
       }
-      
+
       # Render file: ltxfile <path>
       ltxfile() {
         if [ -z "$1" ]; then
@@ -144,7 +147,7 @@ BLOCK_MATH_DPI = ${toString config.programs.latex-terminal.dpi}
           return 1
         fi
       }
-      
+
       # Render and edit: ltxedit
       # Opens text in editor, renders LaTeX when saved
       ltxedit() {

@@ -72,10 +72,10 @@ in
           xkb_options = "grp:alt_shift_toggle";
           xkb_numlock = "enable";
         };
-          #"1452:591:Keychron_K4_Keychron_K4" = {
-          #xkb_layout = "us";
-          #xkb_options = "caps:none";
-          #};
+        #"1452:591:Keychron_K4_Keychron_K4" = {
+        #xkb_layout = "us";
+        #xkb_options = "caps:none";
+        #};
       };
       menu = menu;
       modifier = modifier;
@@ -140,14 +140,15 @@ in
         "${modifier}+m+d" = "input * xkb_switch_layout 0";
         "${modifier}+m+u" = "input * xkb_switch_layout 1";
         "${modifier}+m+i" = "input * xkb_switch_layout 2";
-        "${modifier}+Shift+y" = "exec ${pkgs.swaylock-effects}/bin/swaylock --screenshots --clock --indicator --indicator-radius 100 --indicator-thickness 7 --effect-blur 7x5 --effect-vignette 0.5:0.5 --ring-color bb00cc  --key-hl-color 880033 --line-color 00000000 --inside-color 00000088 --separator-color 00000000 --font 'JetBrains Nerdfont Mono' --grace 2 --fade-in 0.4 --daemonize";
+        "${modifier}+Shift+y" =
+          "exec ${pkgs.swaylock-effects}/bin/swaylock --screenshots --clock --indicator --indicator-radius 100 --indicator-thickness 7 --effect-blur 7x5 --effect-vignette 0.5:0.5 --ring-color bb00cc  --key-hl-color 880033 --line-color 00000000 --inside-color 00000088 --separator-color 00000000 --font 'JetBrains Nerdfont Mono' --grace 2 --fade-in 0.4 --daemonize";
         "${modifier}+Shift+e" = "exec powermenu";
 
         "${modifier}+Shift+n" = "exec variety -n";
         "${modifier}+Shift+p" = "exec variety -p";
         "${modifier}+Shift+f" = "exec variety -f";
 
-          #bindsym $mod+Shift+i exec swaync-client -t -sw
+        #bindsym $mod+Shift+i exec swaync-client -t -sw
         "${modifier}+Shift+i" = "exec swaync-client -t -sw";
 
         "XF86AudioRaiseVolume" = "exec 'pactl set-sink-volume @DEFAULT_SINK@ +1%'";
@@ -215,7 +216,7 @@ in
 
         ## Move workspace to different output
         "${modifier}+greater" = "move workspace to output right";
-        "${modifier}+less"    = "move workspace to output left";
+        "${modifier}+less" = "move workspace to output left";
 
         ## Workspaces can have any name you want, not just numbers.
         ## We just use 1-10 as the default.
@@ -312,10 +313,10 @@ in
       };
     };
     extraConfig = ''
-        # Inhibit idle whenever any view is fullscreen
-        for_window [class=".*"] inhibit_idle fullscreen
-        for_window [app_id=".*"] inhibit_idle fullscreen
-      '';
+      # Inhibit idle whenever any view is fullscreen
+      for_window [class=".*"] inhibit_idle fullscreen
+      for_window [app_id=".*"] inhibit_idle fullscreen
+    '';
   };
   home.packages = with pkgs; [
     tesseract4

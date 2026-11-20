@@ -8,7 +8,8 @@ let
     system = pkgs.stdenv.hostPlatform.system;
     programsMatlab = {
       release = "R2026a";
-      sourceHash = "sha256-OJmvBqOqWPtXen0zoI7aE89NSvYaludrEJrOLV+ArnU=";
+      sourceHash = "sha256-4ZmLkwLax+y7PBYgYZW1aVt9T2CBwqnL4k10PBcuOXE=";
+      plugins.matlab2tikz = inputs.matlab-nix.matlabPlugins.${pkgs.stdenv.hostPlatform.system}.matlab2tikz;
       installedProducts = [
         "matlab"
         "simulink"
@@ -32,6 +33,8 @@ let
         "matlabCoder"
         "simulinkCoder"
         "uav"
+        "aerospace"
+        "optimization"
       ];
     };
   };

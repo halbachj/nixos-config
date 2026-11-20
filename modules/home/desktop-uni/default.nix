@@ -1,4 +1,4 @@
-{...}: {
+{ ... }: {
   imports = [
     ./cad.nix
     ./writing.nix
