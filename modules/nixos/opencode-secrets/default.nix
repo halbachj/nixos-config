@@ -58,6 +58,11 @@
             enabled = true;
             oauth = false;
           };
+          figma = {
+            type = "remote";
+            url = "https://mcp.figma.com/mcp";
+            enabled = true;
+          };
           ngspice = {
             type = "local";
             command = [

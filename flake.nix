@@ -92,8 +92,8 @@
     };
 
     matlab-nix = {
-      #url = "git+file:///home/twostone/Projects/matlab-nix";
       url = "github:halbachj/matlab-nix/master";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     # OpenVSP is not packaged in nixpkgs; see github.com/halbachj/nix-openvsp.
@@ -101,8 +101,7 @@
       url = "github:halbachj/nix-openvsp";
     };
   };
-  outputs =
-    inputs:
+  outputs = inputs:
     inputs.blueprint {
       inherit inputs;
       nixpkgs = {
@@ -114,51 +113,55 @@
             opencode = inputs.nixpkgs-unstable.legacyPackages.${final.system}.opencode;
           })
           (final: prev: {
-            xorg = prev.xorg // {
-              lndir = prev.lndir;
-            };
+            xorg =
+              prev.xorg
+              // {
+                lndir = prev.lndir;
+              };
           })
           # JetBrains removes old Toolbox releases from their CDN; 26.05's pin
           # (3.1.0.62320) 404s and its src is baked into buildFHSEnve internally,
           # so we rebuild the package against the current release.
           (final: prev: {
-            jetbrains-toolbox =
-              let
-                version = "3.8.1.88030";
-                src = final.fetchzip {
-                  url = "https://download.jetbrains.com/toolbox/jetbrains-toolbox-${version}.tar.gz";
-                  hash = "sha256-OsuSgC22E2hurQCEnev8GA8hQWLaxg6hclPYHm8crWc=";
-                };
-              in
+            jetbrains-toolbox = let
+              version = "3.8.1.88030";
+              src = final.fetchzip {
+                url = "https://download.jetbrains.com/toolbox/jetbrains-toolbox-${version}.tar.gz";
+                hash = "sha256-OsuSgC22E2hurQCEnev8GA8hQWLaxg6hclPYHm8crWc=";
+              };
+            in
               final.buildFHSEnv {
                 pname = "jetbrains-toolbox";
                 inherit version;
                 runScript = "${src}/bin/jetbrains-toolbox --update-failed";
-                multiPkgs =
-                  pkgs:
+                multiPkgs = pkgs:
                   with pkgs;
-                  [
-                    icu
-                    libappindicator-gtk3
-                  ]
-                  ++ final.appimageTools.defaultFhsEnvArgs.multiPkgs pkgs;
+                    [
+                      icu
+                      libappindicator-gtk3
+                    ]
+                    ++ final.appimageTools.defaultFhsEnvArgs.multiPkgs pkgs;
                 extraInstallCommands = ''
                   install -Dm0644 ${src}/bin/jetbrains-toolbox.desktop -t $out/share/applications
                   install -Dm0644 ${src}/bin/toolbox-tray-color.png -t $out/share/pixmaps/jetbrains-toolbox.png
                 '';
-                meta = (prev.jetbrains-toolbox.meta or { }) // {
-                  mainProgram = "jetbrains-toolbox";
-                };
+                meta =
+                  (prev.jetbrains-toolbox.meta or {})
+                  // {
+                    mainProgram = "jetbrains-toolbox";
+                  };
               };
           })
           (final: prev: {
             python314Packages = prev.python314Packages.overrideScope (
               _pyFinal: pyPrev: {
                 pandas-stubs = pyPrev.pandas-stubs.overridePythonAttrs (old: {
-                  pytestFlags = (old.pytestFlags or [ ]) ++ [
-                    "-W"
-                    "ignore::pytest.PytestRemovedIn10Warning"
-                  ];
+                  pytestFlags =
+                    (old.pytestFlags or [])
+                    ++ [
+                      "-W"
+                      "ignore::pytest.PytestRemovedIn10Warning"
+                    ];
                 });
               }
             );
@@ -171,7 +174,7 @@
                 url = "https://downloads.cursor.com/production/e48ee6102a199492b0c9964699bf011886708ba3/linux/x64/Cursor-3.7.27-x86_64.AppImage";
                 hash = "sha256-Vl8fvq5eBIM4HB3V0RnutjEJQDIEYPt0OhZMdEhxPbk=";
               };
-              extraPkgs = pkgs: [ pkgs.libxkbfile ];
+              extraPkgs = pkgs: [pkgs.libxkbfile];
             };
           })
           (final: prev: {
@@ -181,31 +184,34 @@
             # binutils 2.46 ld.bfd rejects the zig-built libghostty-vt static
             # archive ("overlapping FDEs"); lld links it fine.
             herdr = prev.herdr.overrideAttrs (old: {
-              env = (old.env or { }) // {
-                NIX_CFLAGS_LINK = "-fuse-ld=lld";
-              };
-              nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ final.lld ];
+              env =
+                (old.env or {})
+                // {
+                  NIX_CFLAGS_LINK = "-fuse-ld=lld";
+                };
+              nativeBuildInputs = (old.nativeBuildInputs or []) ++ [final.lld];
             });
           })
-          (final: prev:
-            let
-              inherit (prev.lib) optionalAttrs versionAtLeast;
-            in
-            {
-              # dms-shell 1.6.2: IconThemeService.qml calls GSettings.getCmd()
-              # without importing GSettings.js, so the icon theme probe throws
-              # ReferenceError and DMS's icon theme chain never builds: every
-              # themed app icon (Firefox, Arduino IDE, ...) falls back to a
-              # letter. Fixed upstream after 1.6.2; mirror that fix here.
-              # The file (and bug) does not exist before 1.6, so only patch then.
-              dms-shell = prev.dms-shell.overrideAttrs (old: optionalAttrs (versionAtLeast old.version "1.6") {
-                postPatch = (old.postPatch or "") + ''
-                  substituteInPlace ../quickshell/Services/IconThemeService.qml \
-                    --replace-fail 'import qs.Common' 'import "../Common/GSettings.js" as GSettings
-                  import qs.Common'
-                '';
+          (final: prev: let
+            inherit (prev.lib) optionalAttrs versionAtLeast;
+          in {
+            # dms-shell 1.6.2: IconThemeService.qml calls GSettings.getCmd()
+            # without importing GSettings.js, so the icon theme probe throws
+            # ReferenceError and DMS's icon theme chain never builds: every
+            # themed app icon (Firefox, Arduino IDE, ...) falls back to a
+            # letter. Fixed upstream after 1.6.2; mirror that fix here.
+            # The file (and bug) does not exist before 1.6, so only patch then.
+            dms-shell = prev.dms-shell.overrideAttrs (old:
+              optionalAttrs (versionAtLeast old.version "1.6") {
+                postPatch =
+                  (old.postPatch or "")
+                  + ''
+                    substituteInPlace ../quickshell/Services/IconThemeService.qml \
+                      --replace-fail 'import qs.Common' 'import "../Common/GSettings.js" as GSettings
+                    import qs.Common'
+                  '';
               });
-            })
+          })
         ];
         # Pretty standard stuff set by default, but making it explicit
         config = {

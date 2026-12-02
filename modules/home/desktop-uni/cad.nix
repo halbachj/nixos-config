@@ -13,6 +13,8 @@ in
     kicad
     xflr5
     openvsp
+    # OpenVSP shells out to ffmpeg to encode recorded animation/video.
+    ffmpeg
   ];
 
   # Upstream ships its desktop file under share/xflr5 with hardcoded

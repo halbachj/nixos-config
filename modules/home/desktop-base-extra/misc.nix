@@ -22,5 +22,6 @@
     contact
     lazygit
     blender
+    figma-linux
   ];
 }
