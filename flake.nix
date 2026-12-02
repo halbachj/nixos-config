@@ -100,6 +100,13 @@
     openvsp = {
       url = "github:halbachj/nix-openvsp";
     };
+
+    # uav2xp (this UAS-to-X-Plane pipeline), built from the checkout on cobble.
+    # `git+file` rather than `path:` so a rebuild follows the working tree
+    # (including uncommitted changes) without a `nix flake update`.
+    uav2xp = {
+      url = "git+file:///home/twostone/uav2xp";
+    };
   };
   outputs =
     inputs:
