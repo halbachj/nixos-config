@@ -3,12 +3,15 @@
 ## Files
 
 ```text
-secrets/twostone.yaml      all personal user secrets (feather only)
-hosts/<host>/secrets.yaml  host-specific secrets (one per host)
+secrets/twostone.yaml          all personal user secrets (feather only)
+secrets/nix-access-tokens.yaml Nix/GitHub token (feather + cobble)
+hosts/<host>/secrets.yaml      host-specific secrets (one per host)
 ```
 
 - `secrets/twostone.yaml` is encrypted to the admin age key and to feather's
   SSH host key. Only feather consumes these secrets at the moment.
+- `secrets/nix-access-tokens.yaml` contains `github_token` and is encrypted to
+  admin, feather, and cobble.
 - `hosts/<host>/secrets.yaml` is encrypted to the admin age key and to that
   host's SSH host key.
 - The admin age key lives in `~/.config/sops/age/keys.txt` on feather. Keep an
@@ -23,6 +26,9 @@ cd ~/nixos-config
 
 # user secrets
 sops secrets/twostone.yaml
+
+# Nix/GitHub token (feather and cobble)
+sops secrets/nix-access-tokens.yaml
 
 # one host's secrets
 sops hosts/feather/secrets.yaml
@@ -91,9 +97,12 @@ one of those secrets:
 
 ## Notes
 
-- `opencode_openrouter_api_key`, `opencode_zotero_*`, `github_token`,
-  `git_name`, `git_email`, and `user_password` live in
-  `secrets/twostone.yaml`.
+- `opencode_openrouter_api_key`, `opencode_zotero_*`, `user_password`,
+  `git_name`, and `git_email` live in `secrets/twostone.yaml`.
+- `github_token` lives in `secrets/nix-access-tokens.yaml` so cobble can use it
+  without receiving the rest of the user secrets. Cobble includes the rendered
+  file from the system `/etc/nix/nix.conf`; feather includes it from the
+  Home Manager user `nix.conf`.
 - Git identity is wired through `sops.templates."git-user.conf"` and imported by
   feather's Home Manager config only. Move it into a shared user module once
   more hosts are recipients.

@@ -3,6 +3,7 @@
   inputs,
   flake,
   pkgs,
+  config,
   ...
 }:
 {
@@ -14,10 +15,16 @@
     ./hardware-configuration.nix
 
     flake.nixosModules.server-base
+    flake.nixosModules.nix-access-tokens
     flake.nixosModules.users-twostone
   ];
 
   nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
+
+  # sops-owned GitHub token for fetching private/rate-limited flake inputs.
+  # Cobble has no Home Manager, so include the rendered file at system level.
+  # Root and twostone (the file owner) can read it.
+  nix.extraOptions = "!include ${config.sops.templates."nix-access-tokens.conf".path}\n";
 
   networking = {
     hostName = "cobble";
