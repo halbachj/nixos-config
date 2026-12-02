@@ -124,25 +124,9 @@
     8765 # uav2xp web UI
   ];
 
-  # uav2xp: the project's web UI, built from the GitHub repository through the
+  # uav2xp: the project's web UI, built from /home/twostone/uav2xp through the
   # `uav2xp` flake input. It serves the start page; projects are opened there.
   # There is no login in the page, so the firewall keeps it on the LAN.
-  #
-  # The repository is private: the input is fetched over ssh with the read-only
-  # deploy key in /home/twostone/.ssh/uav2xp_deploy. This global ssh config is
-  # what the nix daemon (root, during `nixos-rebuild`) uses as well.
-  programs.ssh = {
-    knownHosts.github = {
-      hostNames = [ "github.com" ];
-      publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl";
-    };
-    extraConfig = ''
-      Host github.com
-        IdentityFile /home/twostone/.ssh/uav2xp_deploy
-        IdentitiesOnly yes
-    '';
-  };
-
   systemd.services.uav2xp = {
     description = "uav2xp web UI";
     wantedBy = [ "multi-user.target" ];

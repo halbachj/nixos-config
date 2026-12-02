@@ -105,10 +105,7 @@
     # `git+file` rather than `path:` so a rebuild follows the working tree
     # (including uncommitted changes) without a `nix flake update`.
     uav2xp = {
-      # Private repository, fetched over ssh with the read-only deploy key on
-      # the cobble host (wired through `programs.ssh` in its configuration).
-      # After pushing, run `nix flake update uav2xp` to move the pin.
-      url = "git+ssh://git@github.com/EirSpace-Ireland/UAV2XPlane.git?ref=feat/openvsp-import";
+      url = "git+file:///home/twostone/uav2xp";
     };
   };
   outputs =
