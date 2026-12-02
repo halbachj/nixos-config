@@ -864,15 +864,15 @@
       "locked": {
         "lastModified": 1796230708,
         "narHash": "sha256-HuKsU/T0JojU23H384uvhnb6vEnCsP3WcoYaxj1pM6Q=",
-        "ref": "refs/heads/main",
+        "owner": "EirSpace-Ireland",
+        "repo": "UAV2XPlane",
         "rev": "7289f5de6e71fdcf6cd34e243b00fccd6f56480a",
-        "revCount": 26,
-        "type": "git",
-        "url": "ssh://git@github.com/EirSpace-Ireland/UAV2XPlane.git"
+        "type": "github"
       },
       "original": {
-        "type": "git",
-        "url": "ssh://git@github.com/EirSpace-Ireland/UAV2XPlane.git"
+        "owner": "EirSpace-Ireland",
+        "repo": "UAV2XPlane",
+        "type": "github"
       }
     },
     "uv2nix": {

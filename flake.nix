@@ -101,10 +101,11 @@
       url = "github:halbachj/nix-openvsp";
     };
 
-    # uav2xp (this UAS-to-X-Plane pipeline). Private repository, fetched over
-    # ssh. After pushing, run `nix flake update uav2xp` to move the pin.
+    # uav2xp (this UAS-to-X-Plane pipeline). Private repository, fetched with
+    # the GitHub token from sops (access-tokens in nix.conf). After pushing,
+    # run `nix flake update uav2xp` to move the pin.
     uav2xp = {
-      url = "git+ssh://git@github.com/EirSpace-Ireland/UAV2XPlane.git";
+      url = "github:EirSpace-Ireland/UAV2XPlane";
     };
   };
   outputs = inputs:
