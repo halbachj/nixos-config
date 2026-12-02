@@ -109,5 +109,47 @@
 
   hardware.enableRedistributableFirmware = true;
 
+  # AMD Radeon (Oland, GCN 1.0; PCI 1002:6611). The in-kernel amdgpu driver
+  # already binds this card, including its UVD firmware; what was missing is
+  # the userspace stack. Mesa supplies radeonsi (OpenGL/EGL), RADV (Vulkan)
+  # and rusticl (OpenCL) via /run/opengl-driver. ROCm/HIP is not an option on
+  # GCN 1.0 - kfd rejects this chip ("OLAND not supported in kfd").
+  hardware.graphics = {
+    enable = true;
+    extraPackages = with pkgs; [
+      mesa.opencl
+      ocl-icd
+    ];
+  };
+
+  # rusticl only advertises its devices to processes that opt in.
+  environment.sessionVariables.RUSTICL_ENABLE = "radeonsi";
+
+  # UAS pipeline web service (started with ./server/run)
+  networking.firewall.allowedTCPPorts = [
+    8080
+    8765 # uav2xp web UI
+  ];
+
+  # uav2xp: the project's web UI, built from /home/twostone/uav2xp through the
+  # `uav2xp` flake input. It serves the start page; projects are opened there.
+  # There is no login in the page, so the firewall keeps it on the LAN.
+  systemd.services.uav2xp = {
+    description = "uav2xp web UI";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "network.target" ];
+    serviceConfig = {
+      User = "twostone";
+      Group = "users";
+      WorkingDirectory = "/home/twostone/uav2xp";
+      ExecStart = "${inputs.uav2xp.packages.${pkgs.stdenv.hostPlatform.system}.default}/bin/uav2xp ui --host 0.0.0.0 --port 8765 --no-browser";
+      Environment = "HOME=/home/twostone";
+      Restart = "on-failure";
+      RestartSec = 3;
+      NoNewPrivileges = true;
+      PrivateTmp = true;
+    };
+  };
+
   system.stateVersion = "25.05";
 }
