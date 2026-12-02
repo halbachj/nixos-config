@@ -102,5 +102,24 @@
 
   hardware.enableRedistributableFirmware = true;
 
+  # AMD Radeon (Oland, GCN 1.0; PCI 1002:6611). The in-kernel amdgpu driver
+  # already binds this card, including its UVD firmware; what was missing is
+  # the userspace stack. Mesa supplies radeonsi (OpenGL/EGL), RADV (Vulkan)
+  # and rusticl (OpenCL) via /run/opengl-driver. ROCm/HIP is not an option on
+  # GCN 1.0 - kfd rejects this chip ("OLAND not supported in kfd").
+  hardware.graphics = {
+    enable = true;
+    extraPackages = with pkgs; [
+      mesa.opencl
+      ocl-icd
+    ];
+  };
+
+  # rusticl only advertises its devices to processes that opt in.
+  environment.sessionVariables.RUSTICL_ENABLE = "radeonsi";
+
+  # UAS pipeline web service (started with ./server/run)
+  networking.firewall.allowedTCPPorts = [ 8080 ];
+
   system.stateVersion = "25.05";
 }
