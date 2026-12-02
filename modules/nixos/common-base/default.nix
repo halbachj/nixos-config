@@ -5,7 +5,6 @@
     ./network.nix
     ./console.nix
     ./nix.nix
-    ./nix-access-tokens.nix
     ./sudo.nix
     ./nh.nix
     ./misc.nix

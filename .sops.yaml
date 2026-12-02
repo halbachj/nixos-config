@@ -1,28 +1,34 @@
 keys:
   - &admin age1evak5wmhvvcxm7r6l7jcshdkfucp5xzgmkfn87x4cecnwcy94q6q5a5k2e
+  # Host keys are derived from each host's SSH host key:
+  #   cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub | ssh-to-age
+  - &feather age1fex692e3ec5hks4smqyggpv3ju4trjdxamrxhtfqantfce2n6s4qcltpmr
+  - &cobble age1tg3mysldlxmuy4l56yc5mqkdq3fr88cjfj2kz0k7yx8hn54e03ssckuxpn
+  # - &boulder age1...  # add when boulder's SSH host key is available
 
 creation_rules:
-  - path_regex: secrets/[^/]+\.yaml$
+  # User secrets are read by feather only (the admin age key also lives there).
+  - path_regex: secrets/twostone\.yaml$
     key_groups:
       - age:
           - *admin
-  - path_regex: hosts/[^/]+/secrets\.yaml$
+          - *feather
+
+  - path_regex: hosts/feather/secrets\.yaml$
     key_groups:
       - age:
           - *admin
-  - path_regex: modules/nixos/[^/]+/secrets\.yaml$
+          - *feather
+
+  - path_regex: hosts/cobble/secrets\.yaml$
     key_groups:
       - age:
           - *admin
-  - path_regex: modules/home/[^/]+/secrets\.yaml$
-    key_groups:
-      - age:
-          - *admin
-  - path_regex: modules/home/[^/]+/[^/]+/secrets\.yaml$
-    key_groups:
-      - age:
-          - *admin
-  - path_regex: hosts/[^/]+/users/[^/]+/secrets\.yaml$
+          - *cobble
+
+  # Boulder's host key is not registered yet; keep this file editable by the
+  # admin key until the SSH host key is collected.
+  - path_regex: hosts/boulder/secrets\.yaml$
     key_groups:
       - age:
           - *admin

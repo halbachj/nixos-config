@@ -146,12 +146,6 @@
 
   programs.nix-ld.enable = true;
 
-  sops = {
-    age.keyFile = "/var/lib/sops-nix/key.txt";
-    age.generateKey = true;
-    secrets = { };
-  };
-
   nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
   system.stateVersion = lib.mkDefault "25.05";
 }

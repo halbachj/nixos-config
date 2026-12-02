@@ -8,6 +8,7 @@
 {
   flake,
   inputs,
+  osConfig,
   ...
 }:
 {
@@ -33,6 +34,10 @@
 
     # LaTeX terminal module
     flake.homeModules.latex-terminal
+  ];
+
+  programs.git.includes = [
+    { path = osConfig.sops.templates."git-user.conf".path; }
   ];
 
   programs.latex-terminal = {

@@ -19,6 +19,7 @@
     inputs.nixos-hardware.nixosModules.lenovo-thinkpad-e14-amd
 
     flake.nixosModules.common-base
+    flake.nixosModules.nix-access-tokens
     flake.nixosModules.desktop-base
     flake.nixosModules.desktop-base-extra
     flake.nixosModules.laptop-base

@@ -3,15 +3,15 @@
   sops = {
     secrets = {
       opencode_zotero_api_key = {
-        sopsFile = ../../home/desktop-base-extra/secrets.yaml;
+        sopsFile = ../../../secrets/twostone.yaml;
         key = "opencode_zotero_api_key";
       };
       opencode_zotero_library_id = {
-        sopsFile = ../../home/desktop-base-extra/secrets.yaml;
+        sopsFile = ../../../secrets/twostone.yaml;
         key = "opencode_zotero_library_id";
       };
       opencode_zotero_library_type = {
-        sopsFile = ../../home/desktop-base-extra/secrets.yaml;
+        sopsFile = ../../../secrets/twostone.yaml;
         key = "opencode_zotero_library_type";
       };
     };

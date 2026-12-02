@@ -170,7 +170,6 @@ Options:
   --hostname HOST     Target hostname (prompts if omitted)
   --disk DISK         Target disk device, e.g. /dev/nvme0n1 (prompts if omitted)
   --ssh-target HOST   SSH target for remote install, e.g. root@10.0.0.1
-  --sops-key FILE     Path to age key file for sops secret decryption
   --mode local|remote Install mode (default: local)
   --help              Show this help
 
@@ -188,7 +187,6 @@ fi
 HOSTNAME=""
 DISK=""
 SSH_TARGET=""
-SOPS_KEY=""
 INSTALL_MODE=""
 PROFILE="custom"
 SERVER_NETWORK_CONFIG=""
@@ -200,7 +198,6 @@ while [[ $# -gt 0 ]]; do
     --hostname) HOSTNAME="$2"; shift 2 ;;
     --disk) DISK="$2"; shift 2 ;;
     --ssh-target) SSH_TARGET="$2"; shift 2 ;;
-    --sops-key) SOPS_KEY="$2"; shift 2 ;;
     --mode) INSTALL_MODE="$2"; shift 2 ;;
     --help) usage; exit 0 ;;
     *) echo "Error: unknown option $1"; usage; exit 1 ;;
@@ -504,7 +501,6 @@ cat > "$HOST_DIR/configuration.nix" <<CONF
   ];
   $SERVER_BOOTLOADER
   $SERVER_NETWORK_CONFIG
-  sops.age.generateKey = false;
   system.stateVersion = "25.05";
 }
 CONF
@@ -586,31 +582,15 @@ nixos-facter > "$HOST_DIR/facter.json" 2>/dev/null || echo '{}' > "$HOST_DIR/fac
 git add "$HOST_DIR"
 git commit -q -m "Add host $HOSTNAME"
 
-# --- Deploy sops key (shared logic) ---
-deploy_sops_key() {
-  local target="$1"
-  mkdir -p "$target/var/lib/sops-nix"
-  KEY_DEPLOYED=false
-
-  if [[ -n "$SOPS_KEY" && -f "$SOPS_KEY" ]]; then
-    cp "$SOPS_KEY" "$target/var/lib/sops-nix/key.txt"
-    chmod 600 "$target/var/lib/sops-nix/key.txt"
-    echo "[ok] Key deployed from $SOPS_KEY"
-    KEY_DEPLOYED=true
-  else
-    KEY_FILE=$(prompt_input "Path to sops age key (or press Enter to skip):" "/home/twostone/.config/sops/age/keys.txt")
-    if [[ -n "$KEY_FILE" && -f "$KEY_FILE" ]]; then
-      cp "$KEY_FILE" "$target/var/lib/sops-nix/key.txt"
-      chmod 600 "$target/var/lib/sops-nix/key.txt"
-      echo "[ok] Key deployed from $KEY_FILE"
-      KEY_DEPLOYED=true
-    fi
-  fi
-
-  if [[ "$KEY_DEPLOYED" != true ]]; then
-    echo "[!] No sops key deployed. Sops secrets will NOT decrypt until you manually place"
-    echo "    your age private key at /var/lib/sops-nix/key.txt and rebuild."
-  fi
+# --- sops note ---
+print_sops_note() {
+  echo ""
+  echo "[i] sops uses this host's SSH host key, generated during install."
+  echo "    Before adding host secrets, register the key as a recipient:"
+  echo "      ssh $HOSTNAME cat /etc/ssh/ssh_host_ed25519_key.pub \\"
+  echo "        | cut -d' ' -f1,2 | nix run nixpkgs#ssh-to-age"
+  echo "    Add the resulting age1... key to .sops.yaml, then create the host"
+  echo "    secrets file (see docs/sops.md for the exact sops command)."
 }
 
 if [[ "$INSTALL_MODE" == "local" ]]; then
@@ -618,9 +598,7 @@ if [[ "$INSTALL_MODE" == "local" ]]; then
   echo "[*] Partitioning $DISK..."
   disko --mode destroy,format,mount --argstr mainDisk "$DISK" "$HOST_DIR/disks.nix"
 
-  if [[ "$PROFILE" != "server" ]]; then
-    deploy_sops_key "/mnt"
-  else
+  if [[ "$PROFILE" == "server" ]]; then
     install -Dm600 "$ISO_TAILSCALE_AUTH_KEY" /mnt/var/lib/tailscale/auth-key
   fi
 
@@ -646,19 +624,15 @@ else
   fi
   echo "[ok] SSH OK"
 
-  EXTRA_FILES=$(mktemp -d)
-  deploy_sops_key "$EXTRA_FILES"
-
   echo ""
   echo "[*] Installing NixOS on $SSH_TARGET via nixos-anywhere..."
   nixos-anywhere \
     --flake ".#$HOSTNAME" \
-    --extra-files "$EXTRA_FILES" \
     --generate-hardware-config nixos-generate-config "$HOST_DIR/hardware-configuration.nix" \
     --target-host "$SSH_TARGET"
-
-  rm -rf "$EXTRA_FILES"
 
   echo ""
   echo "Installation complete on $SSH_TARGET!"
 fi
+
+print_sops_note

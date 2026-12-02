@@ -12,10 +12,6 @@
     homeDirectory = "/home/twostone";
     sessionVariables = { };
   };
-  programs.git.settings.user = {
-    email = "johannes@halbachnet.de";
-    name = "Johannes Halbach";
-  };
 
   #home.packages = [ pkgs.distant ];
 
